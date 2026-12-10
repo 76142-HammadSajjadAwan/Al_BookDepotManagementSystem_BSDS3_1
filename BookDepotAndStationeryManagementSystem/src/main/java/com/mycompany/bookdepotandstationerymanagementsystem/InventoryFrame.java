@@ -3,8 +3,11 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
  */
 package com.mycompany.bookdepotandstationerymanagementsystem;
-import com.mycompany.bookdepotcli.InventoryManager;
-import com.mycompany.bookdepotcli.Product;
+import com.mycompany.bookdepotbackend.CameraBarcodeScanner;
+import com.mycompany.bookdepotbackend.StylishHeaderHelper;
+import com.mycompany.bookdepotbackend.InventoryManager;
+import com.mycompany.bookdepotbackend.Product;
+import com.mycompany.bookdepotbackend.ReceiptPrinter;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.sql.SQLException;
@@ -25,6 +28,7 @@ public class InventoryFrame extends javax.swing.JFrame {
      */
 public InventoryFrame() {
         initComponents();
+         StylishHeaderHelper.applyToPanel(headingPanel);
         loadInventoryData();
         javax.swing.JScrollPane sp = new javax.swing.JScrollPane(MainPanel);
         sp.setBorder(null);
@@ -316,7 +320,6 @@ public InventoryFrame() {
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
         setTitle("AL-BADR BOOK DEPOT");
-        setPreferredSize(new java.awt.Dimension(500, 300));
 
         jScrollPane2.setPreferredSize(new java.awt.Dimension(1207, 644));
 
@@ -1036,7 +1039,7 @@ notesTextField.setBorder(javax.swing.BorderFactory.createCompoundBorder(
     searchTextField.setBackground(new java.awt.Color(255, 255, 255));
     searchTextField.setFont(new java.awt.Font("Segoe UI", 0, 16)); // NOI18N
     searchTextField.setForeground(new java.awt.Color(150, 150, 165));
-    searchTextField.setText("Search by product name or barcode");
+    searchTextField.setText("Search by product name");
     searchTextField.setBorder(null);
     searchTextField.setOpaque(false);
     searchTextField.setBorder(javax.swing.BorderFactory.createCompoundBorder(
@@ -1068,7 +1071,7 @@ searchTextField.addFocusListener(new java.awt.event.FocusAdapter() {
     categoryComboBox.setBackground(new java.awt.Color(255, 255, 255));
     categoryComboBox.setFont(new java.awt.Font("Segoe UI", 2, 12)); // NOI18N
     categoryComboBox.setForeground(new java.awt.Color(0, 0, 102));
-    categoryComboBox.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Select Category", "Textbooks & Academic Books", "Stationery", "Notebooks & Registers", "Books", "Art & Craft Supplies", "Bags", " " }));
+    categoryComboBox.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Select Category", "Textbooks & Academic Books", "Stationery", "Notebooks & Registers", "Books", "Art & Craft Supplies", "Bags", "Others" }));
     categoryComboBox.setBorder(null);
     categoryComboBox.setUI(new javax.swing.plaf.basic.BasicComboBoxUI() {
         @Override
@@ -1185,7 +1188,7 @@ Table.setModel(new javax.swing.table.DefaultTableModel(
                 .addComponent(searchTextField, javax.swing.GroupLayout.PREFERRED_SIZE, 33, javax.swing.GroupLayout.PREFERRED_SIZE))
             .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
             .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 261, javax.swing.GroupLayout.PREFERRED_SIZE)
-            .addContainerGap(25, Short.MAX_VALUE))
+            .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
     );
 
     jScrollPane2.setViewportView(MainPanel);
@@ -1231,14 +1234,7 @@ Table.setModel(new javax.swing.table.DefaultTableModel(
     }//GEN-LAST:event_clearButtonActionPerformed
 
     private void printReportButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_printReportButtonActionPerformed
-       try {
-        boolean printed = Table.print(JTable.PrintMode.FIT_WIDTH,
-            new MessageFormat("Al-Badr Book Depot - Inventory Report"),new MessageFormat("Page {0}"));
-        if (printed) {
-            javax.swing.JOptionPane.showMessageDialog(this,"Inventory report sent to printer successfully.");
-        }
-    } catch (PrinterException e) {
-        javax.swing.JOptionPane.showMessageDialog(this, "Could not print report:\n" + e.getMessage(),"Print Error",javax.swing.JOptionPane.ERROR_MESSAGE);}
+        ReceiptPrinter.handleTableReport(this, "Inventory Report", "Inventory_Report", Table);
     }//GEN-LAST:event_printReportButtonActionPerformed
 
     private void categoryComboBoxActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_categoryComboBoxActionPerformed
@@ -1328,7 +1324,7 @@ Table.setModel(new javax.swing.table.DefaultTableModel(
     }//GEN-LAST:event_btnRedoLastAdjustmentActionPerformed
 
     private void searchTextFieldFocusGained(java.awt.event.FocusEvent evt) {//GEN-FIRST:event_searchTextFieldFocusGained
-                if (searchTextField.getText().equals("Search by product name or barcode")) {
+                if (searchTextField.getText().equals("Search by product name")) {
             searchTextField.setText("");
             searchTextField.setForeground(java.awt.Color.BLACK);
         }
@@ -1336,7 +1332,7 @@ Table.setModel(new javax.swing.table.DefaultTableModel(
 
     private void searchTextFieldFocusLost(java.awt.event.FocusEvent evt) {//GEN-FIRST:event_searchTextFieldFocusLost
             if (searchTextField.getText().isEmpty()) {
-        searchTextField.setText("Search by product name or barcode");
+        searchTextField.setText("Search by product name");
         searchTextField.setForeground(new java.awt.Color(150, 150, 165));
         }        
     }//GEN-LAST:event_searchTextFieldFocusLost

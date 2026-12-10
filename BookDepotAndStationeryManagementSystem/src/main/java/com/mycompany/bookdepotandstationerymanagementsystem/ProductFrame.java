@@ -3,8 +3,10 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
  */
 package com.mycompany.bookdepotandstationerymanagementsystem;
-import com.mycompany.bookdepotcli.ProductManager;
-import com.mycompany.bookdepotcli.Product;
+import com.mycompany.bookdepotbackend.CameraBarcodeScanner;
+import com.mycompany.bookdepotbackend.StylishHeaderHelper;
+import com.mycompany.bookdepotbackend.ProductManager;
+import com.mycompany.bookdepotbackend.Product;
 import javax.swing.table.DefaultTableModel;
 import java.math.BigDecimal;
 import java.sql.SQLException;
@@ -23,6 +25,7 @@ public class ProductFrame extends javax.swing.JFrame {
     private String selectedProductId = null;
 public ProductFrame() {
         initComponents();
+         StylishHeaderHelper.applyToPanel(HeadingPanel);
         loadProducts();
         java.awt.Dimension size = MainPanel.getPreferredSize();
         MainPanel.setSize(size);
@@ -125,7 +128,6 @@ public ProductFrame() {
         brandTextField = new javax.swing.JTextField();
         reorderLevelLabel = new javax.swing.JLabel();
         reorderLevelTextField = new javax.swing.JTextField();
-        productManagementLabel = new javax.swing.JLabel();
         ScrollPane1 = new javax.swing.JScrollPane();
         Table = new javax.swing.JTable();
         searchLabel = new javax.swing.JLabel();
@@ -136,7 +138,6 @@ public ProductFrame() {
         saveButton = new javax.swing.JButton();
         updateButton = new javax.swing.JButton();
         clearButton = new javax.swing.JButton();
-        archiveButton = new javax.swing.JButton();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
         setTitle("AL-BADR BOOK DEPOT");
@@ -144,7 +145,7 @@ public ProductFrame() {
         jScrollPane1.setPreferredSize(new java.awt.Dimension(1200, 642));
 
         MainPanel.setBackground(new java.awt.Color(245, 242, 232));
-        MainPanel.setPreferredSize(new java.awt.Dimension(1100, 850));
+        MainPanel.setPreferredSize(new java.awt.Dimension(1100, 820));
 
         HeadingPanel.setBackground(new java.awt.Color(0, 0, 102));
         HeadingPanel.setPreferredSize(new java.awt.Dimension(500, 74));
@@ -493,12 +494,6 @@ DataEntryPanelLayout.setHorizontalGroup(
             .addContainerGap(9, Short.MAX_VALUE))
     );
 
-    productManagementLabel.setBackground(new java.awt.Color(245, 242, 232));
-    productManagementLabel.setFont(new java.awt.Font("Segoe UI", 1, 24)); // NOI18N
-    productManagementLabel.setForeground(new java.awt.Color(0, 0, 102));
-    productManagementLabel.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
-    productManagementLabel.setText("Product Management System");
-
     ScrollPane1.setPreferredSize(new java.awt.Dimension(1300, 240));
 
     Table.setBackground(new java.awt.Color(255, 255, 255));
@@ -544,7 +539,7 @@ DataEntryPanelLayout.setHorizontalGroup(
     searchTextField.setBackground(new java.awt.Color(255, 255, 255));
     searchTextField.setFont(new java.awt.Font("Segoe UI", 0, 16)); // NOI18N
     searchTextField.setForeground(new java.awt.Color(150, 150, 165));
-    searchTextField.setText("Search by name or barcode");
+    searchTextField.setText("Search by name");
     searchTextField.setBorder(null);
     searchTextField.setOpaque(false);
     searchTextField.setBorder(javax.swing.BorderFactory.createCompoundBorder(
@@ -605,7 +600,7 @@ searchTextField.addFocusListener(new java.awt.event.FocusAdapter() {
     scanButton.addActionListener(this::scanButtonActionPerformed);
 
     jPanel1.setBackground(new java.awt.Color(245, 242, 232));
-    jPanel1.setLayout(new java.awt.GridLayout(1, 4, 20, 0));
+    jPanel1.setLayout(new java.awt.GridLayout(1, 3, 30, 0));
 
     saveButton.setBackground(new java.awt.Color(0, 0, 102));
     saveButton.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
@@ -709,39 +704,6 @@ searchTextField.addFocusListener(new java.awt.event.FocusAdapter() {
     clearButton.addActionListener(this::clearButtonActionPerformed);
     jPanel1.add(clearButton);
 
-    archiveButton.setBackground(new java.awt.Color(0, 0, 102));
-    archiveButton.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
-    archiveButton.setForeground(new java.awt.Color(255, 255, 255));
-    archiveButton.setText("Delete Product");
-    archiveButton.setMinimumSize(new java.awt.Dimension(32, 32));
-    archiveButton.setPreferredSize(new java.awt.Dimension(135, 32));
-    archiveButton.setUI(new javax.swing.plaf.basic.BasicButtonUI() {
-        @Override
-        public void paint(java.awt.Graphics g, javax.swing.JComponent c) {
-            javax.swing.AbstractButton b = (javax.swing.AbstractButton) c;
-            java.awt.Graphics2D g2 = (java.awt.Graphics2D) g.create();
-            g2.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
-            java.awt.Color bg = b.getBackground();
-            if (b.getModel().isRollover()) {
-                bg = new java.awt.Color(Math.min(255, bg.getRed() + 30), Math.min(255, bg.getGreen() + 30), Math.min(255, bg.getBlue() + 30));
-            }
-            g2.setColor(bg);
-            g2.fillRoundRect(0, 0, c.getWidth(), c.getHeight(), 16, 16);
-            g2.dispose();
-            super.paint(g, c);
-        }
-    });
-    archiveButton.setOpaque(false);
-    archiveButton.setBorderPainted(false);
-    archiveButton.setFocusPainted(false);
-    archiveButton.setRolloverEnabled(true);
-    archiveButton.setBackground(new java.awt.Color(0, 0, 102));
-    archiveButton.setForeground(java.awt.Color.WHITE);
-    archiveButton.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 15));
-    archiveButton.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
-    archiveButton.addActionListener(this::archiveButtonActionPerformed);
-    jPanel1.add(archiveButton);
-
     javax.swing.GroupLayout MainPanelLayout = new javax.swing.GroupLayout(MainPanel);
     MainPanel.setLayout(MainPanelLayout);
     MainPanelLayout.setHorizontalGroup(
@@ -752,10 +714,7 @@ searchTextField.addFocusListener(new java.awt.event.FocusAdapter() {
             .addContainerGap()
             .addGroup(MainPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                 .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, MainPanelLayout.createSequentialGroup()
-                    .addGroup(MainPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
-                        .addComponent(productManagementLabel, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                        .addComponent(ScrollPane1, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.PREFERRED_SIZE, 0, Short.MAX_VALUE)
-                        .addComponent(jPanel1, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                    .addComponent(ScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 0, Short.MAX_VALUE)
                     .addContainerGap())
                 .addGroup(MainPanelLayout.createSequentialGroup()
                     .addComponent(searchLabel, javax.swing.GroupLayout.PREFERRED_SIZE, 111, javax.swing.GroupLayout.PREFERRED_SIZE)
@@ -763,29 +722,28 @@ searchTextField.addFocusListener(new java.awt.event.FocusAdapter() {
                     .addComponent(searchTextField, javax.swing.GroupLayout.PREFERRED_SIZE, 244, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addGap(18, 18, 18)
                     .addComponent(scanLabel, javax.swing.GroupLayout.PREFERRED_SIZE, 70, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                    .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                     .addComponent(scanButton, javax.swing.GroupLayout.PREFERRED_SIZE, 99, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addGap(0, 0, Short.MAX_VALUE))))
+        .addComponent(jPanel1, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
     );
     MainPanelLayout.setVerticalGroup(
         MainPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
         .addGroup(MainPanelLayout.createSequentialGroup()
             .addComponent(HeadingPanel, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-            .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-            .addComponent(productManagementLabel, javax.swing.GroupLayout.PREFERRED_SIZE, 42, javax.swing.GroupLayout.PREFERRED_SIZE)
-            .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+            .addGap(26, 26, 26)
             .addComponent(DataEntryPanel, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-            .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+            .addGap(18, 18, 18)
             .addComponent(jPanel1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-            .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+            .addGap(7, 7, 7)
             .addGroup(MainPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                 .addComponent(searchLabel, javax.swing.GroupLayout.PREFERRED_SIZE, 40, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addComponent(searchTextField, javax.swing.GroupLayout.PREFERRED_SIZE, 40, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addComponent(scanLabel, javax.swing.GroupLayout.PREFERRED_SIZE, 41, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addComponent(scanButton, javax.swing.GroupLayout.PREFERRED_SIZE, 40, javax.swing.GroupLayout.PREFERRED_SIZE))
-            .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-            .addComponent(ScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 336, javax.swing.GroupLayout.PREFERRED_SIZE)
-            .addContainerGap(20, Short.MAX_VALUE))
+            .addGap(18, 18, 18)
+            .addComponent(ScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 310, javax.swing.GroupLayout.PREFERRED_SIZE)
+            .addContainerGap(16, Short.MAX_VALUE))
     );
 
     jScrollPane1.setViewportView(MainPanel);
@@ -794,40 +752,15 @@ searchTextField.addFocusListener(new java.awt.event.FocusAdapter() {
     getContentPane().setLayout(layout);
     layout.setHorizontalGroup(
         layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-        .addComponent(jScrollPane1, javax.swing.GroupLayout.DEFAULT_SIZE, 1243, Short.MAX_VALUE)
+        .addComponent(jScrollPane1, javax.swing.GroupLayout.DEFAULT_SIZE, 1248, Short.MAX_VALUE)
     );
     layout.setVerticalGroup(
         layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-        .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 726, javax.swing.GroupLayout.PREFERRED_SIZE)
+        .addComponent(jScrollPane1, javax.swing.GroupLayout.DEFAULT_SIZE, 675, Short.MAX_VALUE)
     );
 
     pack();
     }// </editor-fold>//GEN-END:initComponents
-
-    private void archiveButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_archiveButtonActionPerformed
-        if (selectedProductId == null) {
-            JOptionPane.showMessageDialog(this,"Select a product from the table first.","No Product Selected",JOptionPane.WARNING_MESSAGE);
-            return;
-        }
-        int choice = JOptionPane.showConfirmDialog(this,"Archive this product?\nIt will disappear from active inventory, "
-            + "but past sale/purchase history will remain.","Confirm Archive",JOptionPane.YES_NO_OPTION,JOptionPane.WARNING_MESSAGE);
-        if (choice != JOptionPane.YES_OPTION) {
-            return;
-        }
-        try {
-            boolean archived =productManager.archiveProduct(selectedProductId);
-            if (archived) {
-                JOptionPane.showMessageDialog(this,"Product archived successfully.");
-                selectedProductId = null;
-                clearProductForm();
-                loadProducts();
-            } else {
-                JOptionPane.showMessageDialog(this,"Product is already archived or was not found.","Archive Failed",JOptionPane.WARNING_MESSAGE);
-            }
-        } catch (SQLException e) {
-            JOptionPane.showMessageDialog(this,"Database error:\n" + e.getMessage(),"Error",JOptionPane.ERROR_MESSAGE);
-        }
-    }//GEN-LAST:event_archiveButtonActionPerformed
 
     private void clearButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_clearButtonActionPerformed
         clearProductForm();
@@ -922,60 +855,46 @@ searchTextField.addFocusListener(new java.awt.event.FocusAdapter() {
 
     private void searchTextFieldActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_searchTextFieldActionPerformed
         String searchText = searchTextField.getText().trim();
-        if (searchText.isEmpty()) {
+        if (searchText.isEmpty() || searchText.equals("Search by name")) {
             loadProducts();
             return;
         }
-        DefaultTableModel model =(DefaultTableModel) Table.getModel();
+        DefaultTableModel model = (DefaultTableModel) Table.getModel();
         model.setRowCount(0);
         try {
-            Product barcodeProduct =productManager.findByBarcode(searchText);
-            if (barcodeProduct != null) {
+            Product[] products = productManager.findByName(searchText);
+            for (int i = 0; i < products.length; i++) {
+                Product product = products[i];
                 model.addRow(new Object[]{
-                    barcodeProduct.getProductId(),
-                    barcodeProduct.getBarcode(),
-                    barcodeProduct.getName(),
-                    barcodeProduct.getCategory(),
-                    barcodeProduct.getBrand(),
-                    barcodeProduct.getQuantity(),
-                    barcodeProduct.getReorderLevel(),
-                    barcodeProduct.getAverageCost(),
-                    barcodeProduct.getUnitPrice(),
-                    "Active"});
-            return;
-        }
-        Product[] products =productManager.findByName(searchText);
-        for (int i = 0; i < products.length; i++) {
-            Product product = products[i];
-            model.addRow(new Object[]{
-                product.getProductId(),
-                product.getBarcode(),
-                product.getName(),
-                product.getCategory(),
-                product.getBrand(),
-                product.getQuantity(),
-                product.getReorderLevel(),
-                product.getAverageCost(),
-                product.getUnitPrice(),
-                "Active"});
-        }
-        if (products.length == 0) {
-            JOptionPane.showMessageDialog(this,"No matching product found.","Search Result",JOptionPane.INFORMATION_MESSAGE);
-        }
+                    product.getProductId(),
+                    product.getBarcode(),
+                    product.getName(),
+                    product.getCategory(),
+                    product.getBrand(),
+                    product.getQuantity(),
+                    product.getReorderLevel(),
+                    product.getAverageCost(),
+                    product.getUnitPrice(),
+                    "Active"
+                });
+            }
+            if (products.length == 0) {
+                JOptionPane.showMessageDialog(this, "No matching product found.", "Search Result", JOptionPane.INFORMATION_MESSAGE);
+            }
         } catch (SQLException e) {
-            JOptionPane.showMessageDialog(this,"Database error:\n" + e.getMessage(),"Error",JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Database error:\n" + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
         }
     }//GEN-LAST:event_searchTextFieldActionPerformed
 
     private void searchTextFieldFocusLost(java.awt.event.FocusEvent evt) {//GEN-FIRST:event_searchTextFieldFocusLost
         if (searchTextField.getText().isEmpty()) {
-            searchTextField.setText("Search by name or barcode");
+            searchTextField.setText("Search by name");
             searchTextField.setForeground(new java.awt.Color(150, 150, 165));
         }
     }//GEN-LAST:event_searchTextFieldFocusLost
 
     private void searchTextFieldFocusGained(java.awt.event.FocusEvent evt) {//GEN-FIRST:event_searchTextFieldFocusGained
-        if (searchTextField.getText().equals("Search by name or barcode")) {
+        if (searchTextField.getText().equals("Search by name")) {
             searchTextField.setText("");
             searchTextField.setForeground(java.awt.Color.BLACK);
         }
@@ -1094,7 +1013,6 @@ searchTextField.addFocusListener(new java.awt.event.FocusAdapter() {
     private javax.swing.JPanel MainPanel;
     private javax.swing.JScrollPane ScrollPane1;
     private javax.swing.JTable Table;
-    private javax.swing.JButton archiveButton;
     private javax.swing.JButton backButton;
     private javax.swing.JLabel badrLabel;
     private javax.swing.JLabel barcodeLabel;
@@ -1114,7 +1032,6 @@ searchTextField.addFocusListener(new java.awt.event.FocusAdapter() {
     private javax.swing.JLabel priceLabel;
     private javax.swing.JTextField priceTextField;
     private javax.swing.JLabel productLabel;
-    private javax.swing.JLabel productManagementLabel;
     private javax.swing.JTextField productTextField;
     private javax.swing.JLabel reorderLevelLabel;
     private javax.swing.JTextField reorderLevelTextField;

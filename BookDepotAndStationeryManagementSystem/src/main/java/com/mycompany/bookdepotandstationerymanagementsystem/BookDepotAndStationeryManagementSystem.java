@@ -3,7 +3,7 @@
  */
 
 package com.mycompany.bookdepotandstationerymanagementsystem;
-import com.mycompany.bookdepotcli.DatabaseManager;
+import com.mycompany.bookdepotbackend.DatabaseManager;
 import java.sql.SQLException;
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;

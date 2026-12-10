@@ -134,15 +134,18 @@
                   </Group>
                   <Group type="102" alignment="0" attributes="0">
                       <EmptySpace min="-2" pref="73" max="-2" attributes="0"/>
-                      <Group type="103" groupAlignment="0" attributes="0">
-                          <Component id="newAccountButton" min="-2" pref="458" max="-2" attributes="0"/>
-                          <Component id="PasswordField" min="-2" pref="458" max="-2" attributes="0"/>
-                          <Group type="102" attributes="0">
-                              <Component id="jLabel4" min="-2" max="-2" attributes="0"/>
-                              <EmptySpace max="-2" attributes="0"/>
-                              <Component id="passwordLabel" min="-2" pref="420" max="-2" attributes="0"/>
+                      <Group type="103" groupAlignment="1" attributes="0">
+                          <Group type="103" groupAlignment="0" max="-2" attributes="0">
+                              <Component id="newAccountButton" max="32767" attributes="0"/>
+                              <Group type="102" attributes="0">
+                                  <Component id="jLabel4" min="-2" max="-2" attributes="0"/>
+                                  <EmptySpace max="-2" attributes="0"/>
+                                  <Component id="passwordLabel" min="-2" pref="420" max="-2" attributes="0"/>
+                              </Group>
+                              <Component id="signInButton" alignment="0" max="32767" attributes="0"/>
+                              <Component id="PasswordField" alignment="0" max="32767" attributes="0"/>
                           </Group>
-                          <Component id="signInButton" alignment="0" min="-2" pref="458" max="-2" attributes="0"/>
+                          <Component id="forgotPasswordLabel" min="-2" pref="131" max="-2" attributes="0"/>
                       </Group>
                       <EmptySpace min="0" pref="71" max="32767" attributes="0"/>
                   </Group>
@@ -151,7 +154,7 @@
             <DimensionLayout dim="1">
               <Group type="103" groupAlignment="0" attributes="0">
                   <Group type="102" alignment="0" attributes="0">
-                      <EmptySpace pref="61" max="32767" attributes="0"/>
+                      <EmptySpace pref="59" max="32767" attributes="0"/>
                       <Component id="WelcomeLabel" min="-2" max="-2" attributes="0"/>
                       <EmptySpace max="-2" attributes="0"/>
                       <Component id="AccessLabel" min="-2" pref="16" max="-2" attributes="0"/>
@@ -168,12 +171,14 @@
                           <Component id="jLabel4" min="-2" pref="42" max="-2" attributes="0"/>
                       </Group>
                       <EmptySpace type="unrelated" max="-2" attributes="0"/>
-                      <Component id="PasswordField" min="-2" pref="35" max="-2" attributes="0"/>
-                      <EmptySpace min="-2" pref="44" max="-2" attributes="0"/>
+                      <Component id="PasswordField" min="-2" pref="40" max="-2" attributes="0"/>
+                      <EmptySpace type="unrelated" max="-2" attributes="0"/>
+                      <Component id="forgotPasswordLabel" min="-2" max="-2" attributes="0"/>
+                      <EmptySpace type="separate" max="-2" attributes="0"/>
                       <Component id="signInButton" min="-2" pref="44" max="-2" attributes="0"/>
-                      <EmptySpace min="-2" pref="26" max="-2" attributes="0"/>
+                      <EmptySpace min="-2" pref="35" max="-2" attributes="0"/>
                       <Component id="newAccountButton" min="-2" pref="43" max="-2" attributes="0"/>
-                      <EmptySpace min="-2" pref="34" max="-2" attributes="0"/>
+                      <EmptySpace min="-2" pref="18" max="-2" attributes="0"/>
                   </Group>
               </Group>
             </DimensionLayout>
@@ -338,6 +343,23 @@
               <AuxValues>
                 <AuxValue name="JavaCodeGenerator_InitCodePost" type="java.lang.String" value="newAccountButton.setUI(new javax.swing.plaf.basic.BasicButtonUI() {&#xd;&#xa;    @Override&#xd;&#xa;    public void paint(java.awt.Graphics g, javax.swing.JComponent c) {&#xd;&#xa;        javax.swing.AbstractButton b = (javax.swing.AbstractButton) c;&#xd;&#xa;        java.awt.Graphics2D g2 = (java.awt.Graphics2D) g.create();&#xd;&#xa;        g2.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);&#xd;&#xa;        g2.setColor(b.getModel().isRollover() ? new java.awt.Color(235, 238, 250) : java.awt.Color.WHITE);&#xd;&#xa;        g2.fillRoundRect(0, 0, c.getWidth(), c.getHeight(), 16, 16);&#xd;&#xa;        g2.setColor(new java.awt.Color(0, 0, 102));&#xd;&#xa;        g2.setStroke(new java.awt.BasicStroke(1.8f));&#xd;&#xa;        g2.drawRoundRect(1, 1, c.getWidth() - 3, c.getHeight() - 3, 16, 16);&#xd;&#xa;        g2.dispose();&#xd;&#xa;        super.paint(g, c);&#xd;&#xa;    }&#xd;&#xa;});&#xd;&#xa;newAccountButton.setOpaque(false);&#xd;&#xa;newAccountButton.setBorderPainted(false);&#xd;&#xa;newAccountButton.setContentAreaFilled(false);&#xd;&#xa;newAccountButton.setFocusPainted(false);&#xd;&#xa;newAccountButton.setRolloverEnabled(true);&#xd;&#xa;newAccountButton.setForeground(new java.awt.Color(0, 0, 102));&#xd;&#xa;newAccountButton.setFont(new java.awt.Font(&quot;Segoe UI&quot;, java.awt.Font.BOLD, 15));&#xd;&#xa;newAccountButton.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));"/>
               </AuxValues>
+            </Component>
+            <Component class="javax.swing.JLabel" name="forgotPasswordLabel">
+              <Properties>
+                <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
+                  <Font name="Segoe UI" size="13" style="0"/>
+                </Property>
+                <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+                  <Color blue="66" green="0" red="0" type="rgb"/>
+                </Property>
+                <Property name="text" type="java.lang.String" value="Forget Password?"/>
+                <Property name="cursor" type="java.awt.Cursor" editor="org.netbeans.modules.form.editors2.CursorEditor">
+                  <Color id="Hand Cursor"/>
+                </Property>
+              </Properties>
+              <Events>
+                <EventHandler event="mouseClicked" listener="java.awt.event.MouseListener" parameters="java.awt.event.MouseEvent" handler="forgotPasswordLabelMouseClicked"/>
+              </Events>
             </Component>
           </SubComponents>
         </Container>

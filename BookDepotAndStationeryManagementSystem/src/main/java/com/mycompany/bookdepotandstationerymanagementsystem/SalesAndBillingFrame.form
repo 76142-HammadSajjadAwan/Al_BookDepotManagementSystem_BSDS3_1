@@ -44,24 +44,26 @@
       <Layout>
         <DimensionLayout dim="0">
           <Group type="103" groupAlignment="0" attributes="0">
-              <Component id="headingPanel" alignment="1" pref="1032" max="32767" attributes="0"/>
+              <Component id="headingPanel" alignment="1" pref="1216" max="32767" attributes="0"/>
               <Group type="102" attributes="0">
                   <Group type="103" groupAlignment="0" attributes="0">
                       <Group type="102" attributes="0">
                           <EmptySpace max="-2" attributes="0"/>
                           <Group type="103" groupAlignment="0" attributes="0">
-                              <Group type="102" alignment="0" attributes="0">
+                              <Group type="102" attributes="0">
                                   <EmptySpace min="0" pref="0" max="32767" attributes="0"/>
-                                  <Component id="removeButton" min="-2" pref="136" max="-2" attributes="0"/>
-                                  <EmptySpace type="separate" max="-2" attributes="0"/>
-                                  <Component id="clearCartButton" min="-2" pref="127" max="-2" attributes="0"/>
+                                  <Component id="CustomerReturnButton" min="-2" pref="184" max="-2" attributes="0"/>
+                                  <EmptySpace max="-2" attributes="0"/>
+                                  <Component id="removeButton" min="-2" pref="184" max="-2" attributes="0"/>
+                                  <EmptySpace max="-2" attributes="0"/>
+                                  <Component id="clearCartButton" min="-2" pref="184" max="-2" attributes="0"/>
                               </Group>
                               <Component id="jScrollPane1" max="32767" attributes="0"/>
                           </Group>
                       </Group>
                       <Component id="jPanel1" max="32767" attributes="0"/>
                   </Group>
-                  <EmptySpace type="unrelated" max="-2" attributes="0"/>
+                  <EmptySpace min="-2" max="-2" attributes="0"/>
                   <Component id="BillingSummaryPanel" min="-2" max="-2" attributes="0"/>
                   <EmptySpace max="-2" attributes="0"/>
               </Group>
@@ -81,6 +83,7 @@
                           <Group type="103" groupAlignment="3" attributes="0">
                               <Component id="removeButton" alignment="3" min="-2" pref="40" max="-2" attributes="0"/>
                               <Component id="clearCartButton" alignment="3" min="-2" pref="40" max="-2" attributes="0"/>
+                              <Component id="CustomerReturnButton" alignment="3" min="-2" pref="40" max="-2" attributes="0"/>
                           </Group>
                           <EmptySpace min="-2" pref="22" max="-2" attributes="0"/>
                       </Group>
@@ -607,7 +610,7 @@
                 <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
                   <Color blue="a5" green="96" red="96" type="rgb"/>
                 </Property>
-                <Property name="text" type="java.lang.String" value="Enter customer name "/>
+                <Property name="text" type="java.lang.String" value="Enter customer name"/>
                 <Property name="border" type="javax.swing.border.Border" editor="org.netbeans.modules.form.editors2.BorderEditor">
                   <Border info="null"/>
                 </Property>
@@ -796,7 +799,7 @@
                       <Group type="103" groupAlignment="0" attributes="0">
                           <Group type="102" attributes="0">
                               <Component id="quantityLabel" min="-2" pref="124" max="-2" attributes="0"/>
-                              <EmptySpace min="0" pref="40" max="32767" attributes="0"/>
+                              <EmptySpace min="0" pref="0" max="32767" attributes="0"/>
                           </Group>
                           <Component id="quantityTextField" max="32767" attributes="0"/>
                       </Group>
@@ -840,7 +843,7 @@
                 <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
                   <Color blue="66" green="0" red="0" type="rgb"/>
                 </Property>
-                <Property name="text" type="java.lang.String" value="Product Barcode"/>
+                <Property name="text" type="java.lang.String" value="Product Name"/>
               </Properties>
             </Component>
             <Component class="javax.swing.JTextField" name="productTextField">
@@ -854,7 +857,7 @@
                 <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
                   <Color blue="a5" green="96" red="96" type="rgb"/>
                 </Property>
-                <Property name="text" type="java.lang.String" value="Scan or type barcode"/>
+                <Property name="text" type="java.lang.String" value="Enter Product Name"/>
                 <Property name="border" type="javax.swing.border.Border" editor="org.netbeans.modules.form.editors2.BorderEditor">
                   <Border info="null"/>
                 </Property>
@@ -946,6 +949,29 @@
             </Component>
           </SubComponents>
         </Container>
+        <Component class="javax.swing.JButton" name="CustomerReturnButton">
+          <Properties>
+            <Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+              <Color blue="ff" green="ff" red="ff" type="rgb"/>
+            </Property>
+            <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
+              <Font name="Segoe UI" size="14" style="1"/>
+            </Property>
+            <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+              <Color blue="0" green="0" red="0" type="rgb"/>
+            </Property>
+            <Property name="text" type="java.lang.String" value="Customer Return"/>
+            <Property name="border" type="javax.swing.border.Border" editor="org.netbeans.modules.form.editors2.BorderEditor">
+              <Border info="null"/>
+            </Property>
+          </Properties>
+          <Events>
+            <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="CustomerReturnButtonActionPerformed"/>
+          </Events>
+          <AuxValues>
+            <AuxValue name="JavaCodeGenerator_InitCodePost" type="java.lang.String" value="CustomerReturnButton.setUI(new javax.swing.plaf.basic.BasicButtonUI() {&#xd;&#xa;    @Override&#xd;&#xa;    public void paint(java.awt.Graphics g, javax.swing.JComponent c) {&#xd;&#xa;        javax.swing.AbstractButton b = (javax.swing.AbstractButton) c;&#xd;&#xa;        java.awt.Graphics2D g2 = (java.awt.Graphics2D) g.create();&#xd;&#xa;        g2.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);&#xd;&#xa;        g2.setColor(b.getModel().isRollover() ? new java.awt.Color(235, 238, 250) : java.awt.Color.WHITE);&#xd;&#xa;        g2.fillRoundRect(0, 0, c.getWidth(), c.getHeight(), 16, 16);&#xd;&#xa;        g2.setColor(new java.awt.Color(0, 0, 102));&#xd;&#xa;        g2.setStroke(new java.awt.BasicStroke(1.8f));&#xd;&#xa;        g2.drawRoundRect(1, 1, c.getWidth() - 3, c.getHeight() - 3, 16, 16);&#xd;&#xa;        g2.dispose();&#xd;&#xa;        super.paint(g, c);&#xd;&#xa;    }&#xd;&#xa;});&#xd;&#xa;CustomerReturnButton.setOpaque(false);&#xd;&#xa;CustomerReturnButton.setBorderPainted(false);&#xd;&#xa;CustomerReturnButton.setContentAreaFilled(false);&#xd;&#xa;CustomerReturnButton.setFocusPainted(false);&#xd;&#xa;CustomerReturnButton.setRolloverEnabled(true);&#xd;&#xa;CustomerReturnButton.setForeground(new java.awt.Color(0, 0, 102));&#xd;&#xa;CustomerReturnButton.setFont(new java.awt.Font(&quot;Segoe UI&quot;, java.awt.Font.BOLD, 15));&#xd;&#xa;CustomerReturnButton.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));"/>
+          </AuxValues>
+        </Component>
       </SubComponents>
     </Container>
   </SubComponents>

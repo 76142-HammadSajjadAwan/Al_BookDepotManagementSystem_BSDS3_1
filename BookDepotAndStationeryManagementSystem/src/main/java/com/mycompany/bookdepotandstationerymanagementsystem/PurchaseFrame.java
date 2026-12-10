@@ -3,16 +3,17 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
  */
 package com.mycompany.bookdepotandstationerymanagementsystem;
-import com.mycompany.bookdepotcli.Product;
-import com.mycompany.bookdepotcli.ProductManager;
-import com.mycompany.bookdepotcli.PurchaseItem;
-import com.mycompany.bookdepotcli.PurchaseManager;
+import com.mycompany.bookdepotbackend.CameraBarcodeScanner;
+import com.mycompany.bookdepotbackend.StylishHeaderHelper;
+import com.mycompany.bookdepotbackend.Product;
+import com.mycompany.bookdepotbackend.ProductManager;
+import com.mycompany.bookdepotbackend.PurchaseItem;
+import com.mycompany.bookdepotbackend.PurchaseManager;
 import java.math.BigDecimal;
 import java.sql.SQLException;
 import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableModel;
-import com.mycompany.bookdepotcli.ReceiptPrinter;
-import java.awt.print.PrinterException;
+import com.mycompany.bookdepotbackend.ReceiptPrinter;
 /*
  *
  * @author Hammad Sajjad Awan
@@ -27,11 +28,9 @@ public class PurchaseFrame extends javax.swing.JFrame {
      */
     public PurchaseFrame() {
         initComponents();
+         StylishHeaderHelper.applyToPanel(headingPanel);
         refreshPurchaseCart();
         this.setExtendedState(javax.swing.JFrame.MAXIMIZED_BOTH);
-        getContentPane().setBackground(mainPanel.getBackground());
-        getContentPane().setLayout(new java.awt.BorderLayout());
-        getContentPane().add(mainPanel, java.awt.BorderLayout.CENTER);
         getContentPane().removeAll();
         getContentPane().setBackground(mainPanel.getBackground());
         getContentPane().setLayout(new java.awt.BorderLayout());
@@ -41,81 +40,265 @@ public class PurchaseFrame extends javax.swing.JFrame {
         pageScroll.getVerticalScrollBar().setUnitIncrement(24);
         getContentPane().add(pageScroll, java.awt.BorderLayout.CENTER);
         Table.setDefaultEditor(Object.class, null);
+
+        // Fast Enter-Key Navigation for 100-item entry
+        productBarcodeTextField.addActionListener(e -> quantityTextField.requestFocus());
+        quantityTextField.addActionListener(e -> unitCostTextField.requestFocus());
+        unitCostTextField.addActionListener(e -> addPurchaseItem());
+    }
+    
+    private String getCleanSupplierName() {
+        String s = supplierNameTextField.getText().trim();
+        return s.equals("Enter Supplier Name") ? "" : s;
+    }
+
+    private String getCleanInvoiceNumber() {
+        String inv = InvoiceTextField.getText().trim();
+        return inv.equals("e.g. INV-001") ? "" : inv;
+    }
+
+    private String getCleanAmountPaid() {
+        String amt = amountPaidTextField.getText().trim();
+        return amt.equals("Enter Amount Rs.") ? "" : amt;
+    }
+   
+    private String getCleanUnitCost() {
+        String cost = unitCostTextField.getText().trim();
+        return cost.equalsIgnoreCase("Rs.") ? "" : cost;
+    }
+    
+    private void updateHeaderLockState() {
+        boolean hasItems = !purchaseManager.isCartEmpty();
+        supplierNameTextField.setEditable(!hasItems);
+        InvoiceTextField.setEditable(!hasItems);
+        java.awt.Color bg = hasItems ? new java.awt.Color(240, 244, 250) : java.awt.Color.WHITE;
+        supplierNameTextField.setBackground(bg);
+        InvoiceTextField.setBackground(bg);
+        purchaseSummaryLabel.setText("Purchase Summary");
     }
     
     private void clearPurchaseForm() {
         purchaseManager.clearCart();
-        supplierNameTextField.setText("");
-        InvoiceTextField.setText("");
+        supplierNameTextField.setText("Enter Supplier Name");
+        supplierNameTextField.setForeground(new java.awt.Color(150, 150, 165));
+        InvoiceTextField.setText("e.g. INV-001");
+        InvoiceTextField.setForeground(new java.awt.Color(150, 150, 165));
         productBarcodeTextField.setText("");
         quantityTextField.setText("");
         unitCostTextField.setText("");
-        amountPaidTextField.setText("");
+        amountPaidTextField.setText("Enter Amount Rs.");
+        amountPaidTextField.setForeground(new java.awt.Color(150, 150, 165));
         paymentComboBox.setSelectedIndex(0);
         Table.clearSelection();
         refreshPurchaseCart();
         supplierNameTextField.requestFocus();
     }
 
-    private void addPurchaseItem() {
-        String supplierName = supplierNameTextField.getText().trim();
-        if (supplierName.equals("Enter Supplier Name")) supplierName = "";
+    private boolean addPurchaseItem() {
+        String supplierName = getCleanSupplierName();
+        String invoiceNumber = getCleanInvoiceNumber();
         String barcode = productBarcodeTextField.getText().trim();
         String quantityText = quantityTextField.getText().trim();
-        String unitCostText = unitCostTextField.getText().trim();
+        String unitCostText = getCleanUnitCost();
+
         if (supplierName.isEmpty()) {
-            JOptionPane.showMessageDialog(this,"Please enter Supplier Name first.","Supplier Required",JOptionPane.WARNING_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Please enter Supplier Name first.", "Supplier Required", JOptionPane.WARNING_MESSAGE);
             supplierNameTextField.requestFocus();
-            return;
+            return false;
         }
-        if (!supplierName.matches("[A-Za-z0-9&'(). -]{2,60}")) {
-            JOptionPane.showMessageDialog(this,"Enter a valid Supplier Name.\n"+ "Example: Dollar Stationers","Invalid Supplier",JOptionPane.WARNING_MESSAGE);
-            supplierNameTextField.requestFocus();
-            return;
+        if (invoiceNumber.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Please enter Invoice Number first.\nAll products added now will be saved under this single invoice.", "Invoice Number Required", JOptionPane.WARNING_MESSAGE);
+            InvoiceTextField.requestFocus();
+            return false;
         }
-        if (barcode.isEmpty()) {
-            JOptionPane.showMessageDialog(this,"Please enter Product Barcode.","Barcode Required",JOptionPane.WARNING_MESSAGE);
-            productBarcodeTextField.requestFocus();
-            return;
-        }
-            if (!barcode.matches("[A-Za-z0-9][A-Za-z0-9 -]{2,28}[A-Za-z0-9]")) {
-                JOptionPane.showMessageDialog(this,"Barcode must contain 4 to 30 letters, "+ "numbers, spaces or hyphens.\n"
-                        + "Barcode cannot start or end with a space.","Invalid Barcode", JOptionPane.WARNING_MESSAGE);
-                productBarcodeTextField.requestFocus();
-                return;
+        try {
+            if (purchaseManager.isCartEmpty()) {
+                purchaseManager.validateInvoiceHeader(supplierName, invoiceNumber);
             }
+        } catch (SQLException e) {
+            JOptionPane.showMessageDialog(this, e.getMessage(), "Invalid Invoice Header", JOptionPane.WARNING_MESSAGE);
+            InvoiceTextField.requestFocus();
+            return false;
+        }
+
+        if (barcode.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Please enter Product Barcode.", "Barcode Required", JOptionPane.WARNING_MESSAGE);
+            productBarcodeTextField.requestFocus();
+            return false;
+        }
+        if (!barcode.matches("[A-Za-z0-9][A-Za-z0-9 -]{2,28}[A-Za-z0-9]")) {
+            JOptionPane.showMessageDialog(this, "Barcode must contain 4 to 30 letters, " + "numbers, spaces or hyphens.\n"
+                    + "Barcode cannot start or end with a space.", "Invalid Barcode", JOptionPane.WARNING_MESSAGE);
+            productBarcodeTextField.requestFocus();
+            return false;
+        }
         if (quantityText.isEmpty() || unitCostText.isEmpty()) {
-            JOptionPane.showMessageDialog(this,"Quantity and Unit Cost are required.","Missing Details",JOptionPane.WARNING_MESSAGE);
-            return;
+            JOptionPane.showMessageDialog(this, "Quantity and Unit Cost are required.", "Missing Details", JOptionPane.WARNING_MESSAGE);
+            return false;
         }
         try {
             int quantity = Integer.parseInt(quantityText);
             BigDecimal unitCost = new BigDecimal(unitCostText);
             if (quantity <= 0) {
-                JOptionPane.showMessageDialog(this,"Quantity must be greater than zero.","Invalid Quantity",JOptionPane.WARNING_MESSAGE);
+                JOptionPane.showMessageDialog(this, "Quantity must be greater than zero.", "Invalid Quantity", JOptionPane.WARNING_MESSAGE);
                 quantityTextField.requestFocus();
-                return;
+                return false;
             }
             if (unitCost.compareTo(BigDecimal.ZERO) <= 0) {
-                JOptionPane.showMessageDialog(this,"Unit Cost must be greater than zero.","Invalid Unit Cost",JOptionPane.WARNING_MESSAGE);
+                JOptionPane.showMessageDialog(this, "Unit Cost must be greater than zero.", "Invalid Unit Cost", JOptionPane.WARNING_MESSAGE);
                 unitCostTextField.requestFocus();
-                return;
+                return false;
             }
+
             Product product = productManager.findByBarcode(barcode);
             if (product == null) {
-                JOptionPane.showMessageDialog(this,"Product not found.\n"+ "Add it from Product Management first.","Product Not Found",JOptionPane.WARNING_MESSAGE);
-                return;
+                int regChoice = JOptionPane.showConfirmDialog(
+                        this,
+                        "Barcode \"" + barcode + "\" is not registered yet.\n"
+                        + "Do you want to register this new product now and add it to the current invoice?",
+                        "New Product Detected",
+                        JOptionPane.YES_NO_OPTION,
+                        JOptionPane.QUESTION_MESSAGE);
+                if (regChoice != JOptionPane.YES_OPTION) {
+                    return false;
+                }
+                product = quickRegisterNewProduct(barcode, unitCost);
+                if (product == null) {
+                    return false;
+                }
             }
+
             purchaseManager.addToCart(product, quantity, unitCost);
             productBarcodeTextField.setText("");
             quantityTextField.setText("");
-            unitCostTextField.setText("");
+            unitCostTextField.setText("Rs.");
+            unitCostTextField.setForeground(new java.awt.Color(150, 150, 165));
             refreshPurchaseCart();
             productBarcodeTextField.requestFocus();
+            return true;
         } catch (NumberFormatException e) {
-            JOptionPane.showMessageDialog(this,"Quantity must be a whole number and "+ "Unit Cost must be numeric.\n"+ "Example: Quantity 10, Unit Cost 25.50","Invalid Format",JOptionPane.WARNING_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Quantity must be a whole number and " + "Unit Cost must be numeric.\n" + "Example: Quantity 10, Unit Cost 25.50", "Invalid Format", JOptionPane.WARNING_MESSAGE);
+            return false;
         } catch (SQLException e) {
-            JOptionPane.showMessageDialog(this,e.getMessage(),"Purchase Validation Error",JOptionPane.WARNING_MESSAGE);
+            JOptionPane.showMessageDialog(this, e.getMessage(), "Purchase Validation Error", JOptionPane.WARNING_MESSAGE);
+            return false;
+        }
+    }
+        private Product quickRegisterNewProduct(String barcode, BigDecimal purchaseUnitCost) {
+        javax.swing.JTextField barcodeField = new javax.swing.JTextField(barcode);
+        barcodeField.setEditable(false);
+        barcodeField.setBackground(new java.awt.Color(240, 244, 250));
+
+        javax.swing.JTextField nameField = new javax.swing.JTextField();
+        String[] categories = {
+            "Stationery", "Books", "Notebooks & Registers",
+            "Pens & Pencils", "Art & Craft", "Office Supplies", "Other"
+        };
+        javax.swing.JComboBox<String> categoryBox = new javax.swing.JComboBox<>(categories);
+        categoryBox.setEditable(true);
+
+        javax.swing.JTextField brandField = new javax.swing.JTextField();
+        javax.swing.JTextField salePriceField = new javax.swing.JTextField();
+        javax.swing.JTextField reorderField = new javax.swing.JTextField("5");
+
+        javax.swing.JPanel panel = new javax.swing.JPanel(new java.awt.GridLayout(0, 2, 10, 8));
+        panel.add(new javax.swing.JLabel("Barcode:"));
+        panel.add(barcodeField);
+        panel.add(new javax.swing.JLabel("Product Name *:"));
+        panel.add(nameField);
+        panel.add(new javax.swing.JLabel("Category *:"));
+        panel.add(categoryBox);
+        panel.add(new javax.swing.JLabel("Brand / Publisher:"));
+        panel.add(brandField);
+        panel.add(new javax.swing.JLabel("Sale Price (Rs.) *:"));
+        panel.add(salePriceField);
+        panel.add(new javax.swing.JLabel("Low Stock Reorder Level:"));
+        panel.add(reorderField);
+
+        while (true) {
+            int result = JOptionPane.showConfirmDialog(
+                    this,
+                    panel,
+                    "Quick Register New Product",
+                    JOptionPane.OK_CANCEL_OPTION,
+                    JOptionPane.PLAIN_MESSAGE);
+            if (result != JOptionPane.OK_OPTION) {
+                return null;
+            }
+
+            String name = nameField.getText().trim();
+            String category = categoryBox.getSelectedItem() == null
+                    ? "" : String.valueOf(categoryBox.getSelectedItem()).trim();
+            String brand = brandField.getText().trim();
+            String salePriceText = salePriceField.getText().trim();
+            String reorderText = reorderField.getText().trim();
+
+            if (name.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "Product Name is required.", "Missing Name", JOptionPane.WARNING_MESSAGE);
+                nameField.requestFocus();
+                continue;
+            }
+            if (category.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "Category is required.", "Missing Category", JOptionPane.WARNING_MESSAGE);
+                categoryBox.requestFocus();
+                continue;
+            }
+            if (salePriceText.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "Sale Price is required.", "Missing Sale Price", JOptionPane.WARNING_MESSAGE);
+                salePriceField.requestFocus();
+                continue;
+            }
+
+            try {
+                BigDecimal salePrice = new BigDecimal(salePriceText);
+                int reorderLevel = reorderText.isEmpty() ? 5 : Integer.parseInt(reorderText);
+                if (salePrice.compareTo(BigDecimal.ZERO) <= 0) {
+                    JOptionPane.showMessageDialog(this, "Sale Price must be greater than zero.", "Invalid Sale Price", JOptionPane.WARNING_MESSAGE);
+                    salePriceField.requestFocus();
+                    continue;
+                }
+                if (reorderLevel < 0) {
+                    JOptionPane.showMessageDialog(this, "Reorder Level cannot be negative.", "Invalid Reorder Level", JOptionPane.WARNING_MESSAGE);
+                    reorderField.requestFocus();
+                    continue;
+                }
+                if (purchaseUnitCost != null && salePrice.compareTo(purchaseUnitCost) < 0) {
+                    int confirmLoss = JOptionPane.showConfirmDialog(
+                            this,
+                            "Sale Price (Rs. " + salePrice + ") is less than Purchase Cost (Rs. " + purchaseUnitCost + ").\nSave anyway?",
+                            "Low Sale Price Warning",
+                            JOptionPane.YES_NO_OPTION,
+                            JOptionPane.WARNING_MESSAGE);
+                    if (confirmLoss != JOptionPane.YES_OPTION) {
+                        salePriceField.requestFocus();
+                        continue;
+                    }
+                }
+
+                BigDecimal initialCost = purchaseUnitCost != null ? purchaseUnitCost : BigDecimal.ZERO;
+                // Opening stock 0 rakha gaya hai taake Save Stock par purchase quantity sirf ek baar add ho
+                productManager.addNewProduct(
+                        barcode, name, category, brand,
+                        0, initialCost, salePrice, reorderLevel);
+
+                Product created = productManager.findByBarcode(barcode);
+                if (created != null) {
+                    JOptionPane.showMessageDialog(
+                            this,
+                            "New product registered (" + created.getProductId() + " - " + created.getName() + ").",
+                            "Product Registered",
+                            JOptionPane.INFORMATION_MESSAGE);
+                }
+                return created;
+            } catch (NumberFormatException ex) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Sale Price must be numeric (e.g. 150 or 150.50) and Reorder Level must be a whole number.",
+                        "Invalid Number",
+                        JOptionPane.WARNING_MESSAGE);
+            } catch (SQLException ex) {
+                JOptionPane.showMessageDialog(this, ex.getMessage(), "Could Not Register Product", JOptionPane.ERROR_MESSAGE);
+            }
         }
     }
     /**
@@ -673,6 +856,7 @@ unitCostLabel.setText("Unit Cost");
 unitCostTextField.setBackground(new java.awt.Color(255, 255, 255));
 unitCostTextField.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
 unitCostTextField.setForeground(new java.awt.Color(150, 150, 165));
+unitCostTextField.setText("Rs. ");
 unitCostTextField.setBorder(null);
 unitCostTextField.setOpaque(false);
 unitCostTextField.setBorder(javax.swing.BorderFactory.createCompoundBorder(
@@ -804,7 +988,7 @@ scanButton.setUI(new javax.swing.plaf.basic.BasicButtonUI() {
                         .addGroup(inventoryPanelLayout.createSequentialGroup()
                             .addGap(8, 8, 8)
                             .addComponent(InvoiceLabel, javax.swing.GroupLayout.PREFERRED_SIZE, 90, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED, 59, Short.MAX_VALUE))
+                            .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
                         .addGroup(inventoryPanelLayout.createSequentialGroup()
                             .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                             .addComponent(InvoiceTextField)
@@ -925,7 +1109,7 @@ scanButton.setUI(new javax.swing.plaf.basic.BasicButtonUI() {
             .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
             .addComponent(purchaseSummaryPanel, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
             .addGap(23, 23, 23))
-        .addComponent(headingPanel, javax.swing.GroupLayout.DEFAULT_SIZE, 1102, Short.MAX_VALUE)
+        .addComponent(headingPanel, javax.swing.GroupLayout.DEFAULT_SIZE, 1055, Short.MAX_VALUE)
     );
     mainPanelLayout.setVerticalGroup(
         mainPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -968,20 +1152,27 @@ scanButton.setUI(new javax.swing.plaf.basic.BasicButtonUI() {
     }//GEN-LAST:event_addToPurchaseButtonActionPerformed
 
     private void saveButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_saveButtonActionPerformed
+       // Agar user ne aakhri item type kiya hai lekin Add nahi dabaya to pehle usay bhi is invoice mein shamil karein
+        if (!productBarcodeTextField.getText().trim().isEmpty()
+                || !quantityTextField.getText().trim().isEmpty()
+                || !getCleanUnitCost().isEmpty()) {
+            if (!addPurchaseItem()) {
+                return;
+            }
+        }
         if (purchaseManager.isCartEmpty()) {
-            JOptionPane.showMessageDialog(this,"Add at least one item to the purchase first.","Purchase List Is Empty",JOptionPane.WARNING_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Add at least one item to the purchase first.", "Purchase List Is Empty", JOptionPane.WARNING_MESSAGE);
             return;
         }
-        String supplierName = supplierNameTextField.getText().trim();
-        if (supplierName.equals("Enter Supplier Name")) supplierName = "";
-        String invoiceNumber = InvoiceTextField.getText().trim();
+        String supplierName = getCleanSupplierName();
+        String invoiceNumber = getCleanInvoiceNumber();
         String paymentStatus = String.valueOf(paymentComboBox.getSelectedItem()).trim();
         if (supplierName.isEmpty() || invoiceNumber.isEmpty()) {
-            JOptionPane.showMessageDialog(this,"Supplier Name and Invoice No. are required.","Missing Details",JOptionPane.WARNING_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Supplier Name and Invoice No. are required.", "Missing Details", JOptionPane.WARNING_MESSAGE);
             return;
         }
         if (!invoiceNumber.matches("[A-Za-z0-9/-]{3,30}")) {
-            JOptionPane.showMessageDialog(this,"Enter a valid Invoice Number.\n"+ "Example: INV-001","Invalid Invoice Number",JOptionPane.WARNING_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Enter a valid Invoice Number.\nExample: INV-001", "Invalid Invoice Number", JOptionPane.WARNING_MESSAGE);
             InvoiceTextField.requestFocus();
             return;
         }
@@ -991,67 +1182,98 @@ scanButton.setUI(new javax.swing.plaf.basic.BasicButtonUI() {
             if ("Paid".equalsIgnoreCase(paymentStatus)) {
                 amountPaid = total;
             } else if ("Partial".equalsIgnoreCase(paymentStatus)) {
-                String amountText = amountPaidTextField.getText().trim();
+                String amountText = getCleanAmountPaid();
                 if (amountText.isEmpty()) {
-                    JOptionPane.showMessageDialog(this,"Enter Amount Paid for Partial payment.","Amount Required",JOptionPane.WARNING_MESSAGE);
+                    JOptionPane.showMessageDialog(this, "Enter Amount Paid for Partial payment.", "Amount Required", JOptionPane.WARNING_MESSAGE);
                     amountPaidTextField.requestFocus();
                     return;
                 }
                 amountPaid = new BigDecimal(amountText);
-                if (amountPaid.compareTo(BigDecimal.ZERO) <= 0|| amountPaid.compareTo(total) >= 0) {
-                    JOptionPane.showMessageDialog(this,"For Partial payment, Amount Paid must be "+ "greater than zero and less than total.","Invalid Amount",JOptionPane.WARNING_MESSAGE);
+                if (amountPaid.compareTo(BigDecimal.ZERO) <= 0 || amountPaid.compareTo(total) >= 0) {
+                    JOptionPane.showMessageDialog(this, "For Partial payment, Amount Paid must be greater than zero and less than total.", "Invalid Amount", JOptionPane.WARNING_MESSAGE);
                     return;
                 }
             }
             BigDecimal balanceDue = total.subtract(amountPaid);
-            int choice = JOptionPane.showConfirmDialog(this,"Save purchase and update stock?\n\n"+ "Grand Total: Rs. " + total + "\n"+ "Payment Status: " + paymentStatus + "\n"+ "Balance Due: Rs. " + balanceDue,"Confirm Purchase",
-                    JOptionPane.YES_NO_OPTION,JOptionPane.QUESTION_MESSAGE);
+            int productCount = purchaseManager.getDistinctItemCount();
+            int choice = JOptionPane.showConfirmDialog(
+                    this,
+                    "Save combined invoice and update stock?\n\n"
+                    + "Supplier: " + supplierName + "\n"
+                    + "Invoice No.: " + invoiceNumber + "\n"
+                    + "Total Products: " + productCount + "\n"
+                    + "Grand Total: Rs. " + total + "\n"
+                    + "Payment Status: " + paymentStatus + "\n"
+                    + "Balance Due: Rs. " + balanceDue,
+                    "Confirm Single Invoice Save",
+                    JOptionPane.YES_NO_OPTION,
+                    JOptionPane.QUESTION_MESSAGE);
             if (choice != JOptionPane.YES_OPTION) {
                 return;
             }
+
             PurchaseItem[] purchasedItems = purchaseManager.getCart();
-            int purchaseId = purchaseManager.completePurchase(supplierName,invoiceNumber,paymentStatus,amountPaid);
-            String voucher = ReceiptPrinter.createPurchaseVoucher(purchaseId,supplierName,purchasedItems,total);
-            JOptionPane.showMessageDialog(this,voucher+ "\nPayment Status: " + paymentStatus+ "\nAmount Paid: Rs. " + amountPaid+ "\nBalance Due: Rs. " + balanceDue,"Purchase Saved - Voucher #" + purchaseId,JOptionPane.INFORMATION_MESSAGE);
-            try {
-                ReceiptPrinter.printOnPrinter(voucher);
-            } catch (PrinterException e) {
-                JOptionPane.showMessageDialog(this,"Purchase was saved, but voucher could not print:\n"+ e.getMessage(),"Print Warning",JOptionPane.WARNING_MESSAGE);
-            }
+            int purchaseId = purchaseManager.completePurchase(supplierName, invoiceNumber, paymentStatus, amountPaid);
+
+            String voucher = ReceiptPrinter.createPurchaseVoucher(purchaseId, supplierName, purchasedItems, total);
+            String fullVoucher = voucher
+                    + "Supplier Invoice: " + invoiceNumber + "\n"
+                    + "Payment Status: " + paymentStatus + "\n"
+                    + "Amount Paid: Rs. " + amountPaid.setScale(2, java.math.RoundingMode.HALF_UP) + "\n"
+                    + "Balance Due: Rs. " + balanceDue.setScale(2, java.math.RoundingMode.HALF_UP);
+
+            ReceiptPrinter.showAndHandleReceipt(
+                    this,
+                    "Purchase Saved - Voucher #" + purchaseId,
+                    "Voucher_P-",
+                    purchaseId,
+                    fullVoucher);
+
             clearPurchaseForm();
         } catch (NumberFormatException e) {
-            JOptionPane.showMessageDialog(this,"Amount Paid must be numeric.\n"+ "Example: 1000 or 1000.50","Invalid Amount",JOptionPane.WARNING_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Amount Paid must be numeric.\nExample: 1000 or 1000.50", "Invalid Amount", JOptionPane.WARNING_MESSAGE);
         } catch (SQLException e) {
-            JOptionPane.showMessageDialog(this,e.getMessage(),"Purchase Could Not Be Saved", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, e.getMessage(), "Purchase Could Not Be Saved", JOptionPane.ERROR_MESSAGE);
         }
     }//GEN-LAST:event_saveButtonActionPerformed
 
     private void clearPurchaseButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_clearPurchaseButtonActionPerformed
-        if (purchaseManager.isCartEmpty()&& supplierNameTextField.getText().trim().isEmpty()&& InvoiceTextField.getText().trim().isEmpty()) {
+        if (purchaseManager.isCartEmpty() && getCleanSupplierName().isEmpty() && getCleanInvoiceNumber().isEmpty()) {
             return;
         }
-        int choice = JOptionPane.showConfirmDialog(this,"Clear this complete purchase?","Confirm Clear Purchase",JOptionPane.YES_NO_OPTION,JOptionPane.WARNING_MESSAGE);
+        int choice = JOptionPane.showConfirmDialog(this, "Clear this complete purchase?", "Confirm Clear Purchase", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
         if (choice == JOptionPane.YES_OPTION) {
             clearPurchaseForm();
         }
     }//GEN-LAST:event_clearPurchaseButtonActionPerformed
 
     private void scanButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_scanButtonActionPerformed
-        CameraBarcodeScanner scanner =new CameraBarcodeScanner(this, barcode -> {
+            CameraBarcodeScanner scanner = new CameraBarcodeScanner(this, barcode -> {
             String scannedBarcode = barcode.trim();
             productBarcodeTextField.setText(scannedBarcode);
             try {
-                Product product =productManager.findByBarcode(scannedBarcode);
+                Product product = productManager.findByBarcode(scannedBarcode);
                 if (product == null) {
-                    javax.swing.JOptionPane.showMessageDialog(this,"This barcode is not registered.\n"
-                            + "Add product from Product Management first.","Product Not Found",javax.swing.JOptionPane.WARNING_MESSAGE);
-                    return;
+                    int regChoice = JOptionPane.showConfirmDialog(
+                            this,
+                            "Barcode \"" + scannedBarcode + "\" is not registered yet.\n"
+                            + "Register this new product right now?",
+                            "New Product Scanned",
+                            JOptionPane.YES_NO_OPTION,
+                            JOptionPane.QUESTION_MESSAGE);
+                    if (regChoice != JOptionPane.YES_OPTION) {
+                        return;
+                    }
+                    product = quickRegisterNewProduct(scannedBarcode, null);
+                    if (product == null) {
+                        return;
+                    }
                 }
-                javax.swing.JOptionPane.showMessageDialog(this,"Product found: " + product.getName()+ "\nNow enter Quantity and Unit Cost.",
-                        "Product Ready",javax.swing.JOptionPane.INFORMATION_MESSAGE);
+                javax.swing.JOptionPane.showMessageDialog(this, "Product ready: " + product.getName() + "\nNow enter Quantity and Unit Cost.",
+                        "Product Ready", javax.swing.JOptionPane.INFORMATION_MESSAGE);
                 quantityTextField.requestFocus();
             } catch (SQLException e) {
-                javax.swing.JOptionPane.showMessageDialog(this,e.getMessage(),"Search Error",javax.swing.JOptionPane.ERROR_MESSAGE);
+                javax.swing.JOptionPane.showMessageDialog(this, e.getMessage(), "Search Error", javax.swing.JOptionPane.ERROR_MESSAGE);
             }
         });
         scanner.setVisible(true);
@@ -1086,11 +1308,17 @@ scanButton.setUI(new javax.swing.plaf.basic.BasicButtonUI() {
     }//GEN-LAST:event_InvoiceTextFieldFocusLost
 
     private void unitCostTextFieldFocusGained(java.awt.event.FocusEvent evt) {//GEN-FIRST:event_unitCostTextFieldFocusGained
-
+                if (unitCostTextField.getText().equals("Rs. ")) {
+        unitCostTextField.setText("");
+       unitCostTextField.setForeground(java.awt.Color.BLACK);
+        }
     }//GEN-LAST:event_unitCostTextFieldFocusGained
 
     private void unitCostTextFieldFocusLost(java.awt.event.FocusEvent evt) {//GEN-FIRST:event_unitCostTextFieldFocusLost
-
+                if ( unitCostTextField.getText().isEmpty()) {
+       unitCostTextField.setText("Rs. ");
+       unitCostTextField.setForeground(new java.awt.Color(150, 150, 165));
+        }
     }//GEN-LAST:event_unitCostTextFieldFocusLost
 
     private void amountPaidTextFieldFocusGained(java.awt.event.FocusEvent evt) {//GEN-FIRST:event_amountPaidTextFieldFocusGained
@@ -1121,7 +1349,7 @@ scanButton.setUI(new javax.swing.plaf.basic.BasicButtonUI() {
         this.dispose();
     }//GEN-LAST:event_backButtonActionPerformed
     private void refreshPurchaseCart() {
-        DefaultTableModel model =(DefaultTableModel) Table.getModel();
+        DefaultTableModel model = (DefaultTableModel) Table.getModel();
         model.setRowCount(0);
         PurchaseItem[] items = purchaseManager.getCart();
         int totalUnits = 0;
@@ -1129,13 +1357,19 @@ scanButton.setUI(new javax.swing.plaf.basic.BasicButtonUI() {
             PurchaseItem item = items[i];
             Product product = item.getProduct();
             totalUnits += item.getQuantity();
-            model.addRow(new Object[]{product.getProductId(),product.getName(),item.getQuantity(),"Rs. " + item.getUnitCost(),"Rs. " + item.getSubtotal()
+            model.addRow(new Object[]{
+                product.getProductId(),
+                product.getName(),
+                item.getQuantity(),
+                "Rs. " + item.getUnitCost(),
+                "Rs. " + item.getSubtotal()
             });
         }
         BigDecimal total = purchaseManager.getTotal();
         itemsLabel.setText(String.valueOf(totalUnits));
         subTotalLabel.setText("Rs. " + total);
         grandTotalLabel1.setText("Rs. " + total);
+        updateHeaderLockState();
     }
     /**
      * @param args the command line arguments

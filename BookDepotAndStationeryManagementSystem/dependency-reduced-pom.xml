@@ -19,6 +19,9 @@
               <transformers>
                 <transformer>
                   <mainClass>com.mycompany.bookdepotandstationerymanagementsystem.BookDepotAndStationeryManagementSystem</mainClass>
+                  <manifestEntries>
+                    <Enable-Native-Access>ALL-UNNAMED</Enable-Native-Access>
+                  </manifestEntries>
                 </transformer>
               </transformers>
               <filters>

@@ -3,36 +3,32 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
  */
 package com.mycompany.bookdepotandstationerymanagementsystem;
-import com.mycompany.bookdepotcli.UserManager;
+import com.mycompany.bookdepotbackend.StylishHeaderHelper;
+import com.mycompany.bookdepotbackend.UserManager;
 import java.sql.SQLException;
 /**
  *
  * @author Hammad Sajjad Awan
  */
-public class LoginFrame extends javax.swing.JFrame {
-    
+public class LoginFrame extends javax.swing.JFrame {    
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(LoginFrame.class.getName());
     private final UserManager userManager = new UserManager();
     private int attemptsRemaining = 3;
     /**
      * Creates new form LoginFrame
      */
-    public LoginFrame() {
+public LoginFrame() {
         initComponents();
+        java.awt.Color bgCream = mainPanel.getBackground();
+        this.setBackground(bgCream);
         this.setExtendedState(javax.swing.JFrame.MAXIMIZED_BOTH);
+
         PasswordField.setEchoChar((char) 0);
         PasswordField.setText("Please Enter Password");
         PasswordField.setForeground(new java.awt.Color(150, 150, 165));
-        getContentPane().removeAll();
-        getContentPane().setBackground(mainPanel.getBackground());
-        getContentPane().setLayout(new java.awt.BorderLayout());
-        javax.swing.JScrollPane pageScroll = new javax.swing.JScrollPane(mainPanel);
-        pageScroll.setBorder(null);
-        pageScroll.getViewport().setBackground(mainPanel.getBackground());
-        pageScroll.getVerticalScrollBar().setUnitIncrement(24);
-        getContentPane().add(pageScroll, java.awt.BorderLayout.CENTER);
-    }
 
+        StylishHeaderHelper.applyToPanel(headingPanel);
+    }
     /**
      * This method is called from within the constructor to initialize the form.
      * WARNING: Do NOT modify this code. The content of this method is always
@@ -69,6 +65,7 @@ public class LoginFrame extends javax.swing.JFrame {
         PasswordField = new javax.swing.JPasswordField();
         signInButton = new javax.swing.JButton();
         newAccountButton = new javax.swing.JButton();
+        forgotPasswordLabel = new javax.swing.JLabel();
         headingPanel = new javax.swing.JPanel();
         badrLabel = new javax.swing.JLabel();
         jLabel2 = new javax.swing.JLabel();
@@ -239,6 +236,16 @@ PasswordField.addFocusListener(new java.awt.event.FocusAdapter() {
     newAccountButton.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
     newAccountButton.addActionListener(this::newAccountButtonActionPerformed);
 
+    forgotPasswordLabel.setFont(new java.awt.Font("Segoe UI", 0, 13)); // NOI18N
+    forgotPasswordLabel.setForeground(new java.awt.Color(0, 0, 102));
+    forgotPasswordLabel.setText("Forget Password?");
+    forgotPasswordLabel.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+    forgotPasswordLabel.addMouseListener(new java.awt.event.MouseAdapter() {
+        public void mouseClicked(java.awt.event.MouseEvent evt) {
+            forgotPasswordLabelMouseClicked(evt);
+        }
+    });
+
     javax.swing.GroupLayout jPanel1Layout = new javax.swing.GroupLayout(jPanel1);
     jPanel1.setLayout(jPanel1Layout);
     jPanel1Layout.setHorizontalGroup(
@@ -259,20 +266,22 @@ PasswordField.addFocusListener(new java.awt.event.FocusAdapter() {
             .addContainerGap())
         .addGroup(jPanel1Layout.createSequentialGroup()
             .addGap(73, 73, 73)
-            .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                .addComponent(newAccountButton, javax.swing.GroupLayout.PREFERRED_SIZE, 458, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addComponent(PasswordField, javax.swing.GroupLayout.PREFERRED_SIZE, 458, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGroup(jPanel1Layout.createSequentialGroup()
-                    .addComponent(jLabel4)
-                    .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                    .addComponent(passwordLabel, javax.swing.GroupLayout.PREFERRED_SIZE, 420, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addComponent(signInButton, javax.swing.GroupLayout.PREFERRED_SIZE, 458, javax.swing.GroupLayout.PREFERRED_SIZE))
+            .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
+                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                    .addComponent(newAccountButton, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addGroup(jPanel1Layout.createSequentialGroup()
+                        .addComponent(jLabel4)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(passwordLabel, javax.swing.GroupLayout.PREFERRED_SIZE, 420, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addComponent(signInButton, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(PasswordField))
+                .addComponent(forgotPasswordLabel, javax.swing.GroupLayout.PREFERRED_SIZE, 131, javax.swing.GroupLayout.PREFERRED_SIZE))
             .addGap(0, 71, Short.MAX_VALUE))
     );
     jPanel1Layout.setVerticalGroup(
         jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
         .addGroup(jPanel1Layout.createSequentialGroup()
-            .addContainerGap(61, Short.MAX_VALUE)
+            .addContainerGap(59, Short.MAX_VALUE)
             .addComponent(WelcomeLabel)
             .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
             .addComponent(AccessLabel, javax.swing.GroupLayout.PREFERRED_SIZE, 16, javax.swing.GroupLayout.PREFERRED_SIZE)
@@ -287,12 +296,14 @@ PasswordField.addFocusListener(new java.awt.event.FocusAdapter() {
                 .addComponent(passwordLabel, javax.swing.GroupLayout.PREFERRED_SIZE, 42, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addComponent(jLabel4, javax.swing.GroupLayout.PREFERRED_SIZE, 42, javax.swing.GroupLayout.PREFERRED_SIZE))
             .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-            .addComponent(PasswordField, javax.swing.GroupLayout.PREFERRED_SIZE, 35, javax.swing.GroupLayout.PREFERRED_SIZE)
-            .addGap(44, 44, 44)
+            .addComponent(PasswordField, javax.swing.GroupLayout.PREFERRED_SIZE, 40, javax.swing.GroupLayout.PREFERRED_SIZE)
+            .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+            .addComponent(forgotPasswordLabel)
+            .addGap(18, 18, 18)
             .addComponent(signInButton, javax.swing.GroupLayout.PREFERRED_SIZE, 44, javax.swing.GroupLayout.PREFERRED_SIZE)
-            .addGap(26, 26, 26)
+            .addGap(35, 35, 35)
             .addComponent(newAccountButton, javax.swing.GroupLayout.PREFERRED_SIZE, 43, javax.swing.GroupLayout.PREFERRED_SIZE)
-            .addGap(34, 34, 34))
+            .addGap(18, 18, 18))
     );
 
     headingPanel.setBackground(new java.awt.Color(0, 0, 102));
@@ -435,29 +446,325 @@ PasswordField.addFocusListener(new java.awt.event.FocusAdapter() {
         // TODO add your handling code here:
     }//GEN-LAST:event_PasswordFieldActionPerformed
 
+    private void forgotPasswordLabelMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_forgotPasswordLabelMouseClicked
+        showForgotPasswordDialog();
+    }//GEN-LAST:event_forgotPasswordLabelMouseClicked
+
+    private void showForgotPasswordDialog() {
+        try {
+            if (!userManager.isOwnerPasswordSet()) {
+                int choice = javax.swing.JOptionPane.showConfirmDialog(
+                        this,
+                        "Owner Security Password is not set up yet.\nWould you like to create it now to reset your account password?",
+                        "Owner Security Setup Required",
+                        javax.swing.JOptionPane.YES_NO_OPTION,
+                        javax.swing.JOptionPane.INFORMATION_MESSAGE);
+                if (choice == javax.swing.JOptionPane.YES_OPTION) {
+                    OwnerSecurityDialog setupDialog = new OwnerSecurityDialog(this, true);
+                    setupDialog.setVisible(true);
+                    if (!setupDialog.isAuthorized()) {
+                        return;
+                    }
+                } else {
+                    return;
+                }
+            }
+        } catch (SQLException ex) {
+            javax.swing.JOptionPane.showMessageDialog(this,
+                    "Database error:\n" + ex.getMessage(), "Error", javax.swing.JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+
+        javax.swing.JDialog dialog = new javax.swing.JDialog(this, "Reset Password - Al-Badr Book Depot", true);
+        dialog.setSize(435, 510);
+        dialog.setLocationRelativeTo(this);
+        dialog.setResizable(false);
+        dialog.setLayout(new java.awt.BorderLayout());
+
+        // Top Royal Navy Header
+        javax.swing.JPanel topBar = new javax.swing.JPanel(new java.awt.GridLayout(2, 1));
+        topBar.setBackground(new java.awt.Color(0, 0, 102));
+        topBar.setBorder(javax.swing.BorderFactory.createEmptyBorder(12, 16, 12, 16));
+
+        javax.swing.JLabel titleLbl = new javax.swing.JLabel("Reset Account Password", javax.swing.SwingConstants.CENTER);
+        titleLbl.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 20));
+        titleLbl.setForeground(java.awt.Color.WHITE);
+
+        javax.swing.JLabel subLbl = new javax.swing.JLabel("AL-BADR BOOK DEPOT • ACCOUNT RECOVERY", javax.swing.SwingConstants.CENTER);
+        subLbl.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 10));
+        subLbl.setForeground(new java.awt.Color(232, 168, 56));
+
+        topBar.add(titleLbl);
+        topBar.add(subLbl);
+        dialog.add(topBar, java.awt.BorderLayout.NORTH);
+
+        // Center Form Panel
+        javax.swing.JPanel formPanel = new javax.swing.JPanel(new java.awt.GridBagLayout());
+        formPanel.setBackground(new java.awt.Color(245, 242, 232));
+        formPanel.setBorder(javax.swing.BorderFactory.createEmptyBorder(16, 26, 14, 26));
+
+        java.awt.GridBagConstraints gbc = new java.awt.GridBagConstraints();
+        gbc.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        gbc.weightx = 1.0;
+        gbc.gridx = 0;
+
+        java.awt.Font lblFont = new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 13);
+        java.awt.Font fieldFont = new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 14);
+        java.awt.Color lblColor = new java.awt.Color(31, 58, 95);
+
+        javax.swing.JTextField userField = new javax.swing.JTextField();
+        userField.setFont(fieldFont);
+        userField.setPreferredSize(new java.awt.Dimension(320, 36));
+        String typedUser = usernameTextField.getText().trim();
+        if (!typedUser.isEmpty() && !typedUser.equals("Please Enter Username or Email")) {
+            userField.setText(typedUser);
+        }
+
+        javax.swing.JPasswordField ownerPassField = new javax.swing.JPasswordField();
+        ownerPassField.setFont(fieldFont);
+        ownerPassField.setPreferredSize(new java.awt.Dimension(320, 36));
+
+        javax.swing.JPasswordField newPassField = new javax.swing.JPasswordField();
+        newPassField.setFont(fieldFont);
+        newPassField.setPreferredSize(new java.awt.Dimension(320, 36));
+
+        javax.swing.JPasswordField confirmPassField = new javax.swing.JPasswordField();
+        confirmPassField.setFont(fieldFont);
+        confirmPassField.setPreferredSize(new java.awt.Dimension(320, 36));
+
+        // Row 0-1: Username / Email
+        gbc.gridy = 0;
+        gbc.insets = new java.awt.Insets(2, 0, 3, 0);
+        javax.swing.JLabel l1 = new javax.swing.JLabel("Username or Email:");
+        l1.setFont(lblFont);
+        l1.setForeground(lblColor);
+        formPanel.add(l1, gbc);
+
+        gbc.gridy = 1;
+        gbc.insets = new java.awt.Insets(0, 0, 10, 0);
+        formPanel.add(userField, gbc);
+
+        // Row 2-3: Owner Security Password (Same as Inventory & Purchase)
+        gbc.gridy = 2;
+        gbc.insets = new java.awt.Insets(2, 0, 3, 0);
+        javax.swing.JLabel l2 = new javax.swing.JLabel("Owner Security Password:");
+        l2.setFont(lblFont);
+        l2.setForeground(lblColor);
+        formPanel.add(l2, gbc);
+
+        gbc.gridy = 3;
+        gbc.insets = new java.awt.Insets(0, 0, 10, 0);
+        formPanel.add(ownerPassField, gbc);
+
+        // Row 4-5: New Account Password
+        gbc.gridy = 4;
+        gbc.insets = new java.awt.Insets(2, 0, 3, 0);
+        javax.swing.JLabel l3 = new javax.swing.JLabel("New Account Password:");
+        l3.setFont(lblFont);
+        l3.setForeground(lblColor);
+        formPanel.add(l3, gbc);
+
+        gbc.gridy = 5;
+        gbc.insets = new java.awt.Insets(0, 0, 10, 0);
+        formPanel.add(newPassField, gbc);
+
+        // Row 6-7: Confirm Password
+        gbc.gridy = 6;
+        gbc.insets = new java.awt.Insets(2, 0, 3, 0);
+        javax.swing.JLabel l4 = new javax.swing.JLabel("Confirm New Password:");
+        l4.setFont(lblFont);
+        l4.setForeground(lblColor);
+        formPanel.add(l4, gbc);
+
+        gbc.gridy = 7;
+        gbc.insets = new java.awt.Insets(0, 0, 8, 0);
+        formPanel.add(confirmPassField, gbc);
+
+        // Row 8: Show Passwords Checkbox
+        gbc.gridy = 8;
+        gbc.insets = new java.awt.Insets(0, 0, 12, 0);
+        javax.swing.JCheckBox showPassChk = new javax.swing.JCheckBox("Show Passwords");
+        showPassChk.setBackground(new java.awt.Color(245, 242, 232));
+        showPassChk.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 12));
+        showPassChk.addActionListener(e -> {
+            char echo = showPassChk.isSelected() ? (char) 0 : '\u2022';
+            ownerPassField.setEchoChar(echo);
+            newPassField.setEchoChar(echo);
+            confirmPassField.setEchoChar(echo);
+        });
+        formPanel.add(showPassChk, gbc);
+
+        // Row 9: Action Buttons
+        gbc.gridy = 9;
+        gbc.insets = new java.awt.Insets(4, 0, 0, 0);
+        javax.swing.JPanel btnPanel = new javax.swing.JPanel(new java.awt.GridLayout(1, 2, 12, 0));
+        btnPanel.setOpaque(false);
+
+        javax.swing.JButton updateBtn = new javax.swing.JButton("Update Password");
+        updateBtn.setBackground(new java.awt.Color(0, 0, 102));
+        updateBtn.setForeground(java.awt.Color.WHITE);
+        updateBtn.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 14));
+        updateBtn.setFocusPainted(false);
+        updateBtn.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        updateBtn.setPreferredSize(new java.awt.Dimension(150, 40));
+
+        javax.swing.JButton cancelBtn = new javax.swing.JButton("Cancel");
+        cancelBtn.setBackground(java.awt.Color.WHITE);
+        cancelBtn.setForeground(new java.awt.Color(0, 0, 102));
+        cancelBtn.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 14));
+        cancelBtn.setFocusPainted(false);
+        cancelBtn.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        cancelBtn.setPreferredSize(new java.awt.Dimension(150, 40));
+
+        cancelBtn.addActionListener(e -> dialog.dispose());
+
+        updateBtn.addActionListener(e -> {
+            String userInput = userField.getText().trim();
+            String ownerPass = new String(ownerPassField.getPassword());
+            String newPass = new String(newPassField.getPassword());
+            String confirmPass = new String(confirmPassField.getPassword());
+
+            if (userInput.isEmpty() || ownerPass.isEmpty() || newPass.isEmpty() || confirmPass.isEmpty()) {
+                javax.swing.JOptionPane.showMessageDialog(dialog,
+                        "Please fill in all fields.", "Missing Information", javax.swing.JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            if (newPass.trim().length() < 4) {
+                javax.swing.JOptionPane.showMessageDialog(dialog,
+                        "New password must be at least 4 characters long.", "Weak Password", javax.swing.JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            if (!newPass.equals(confirmPass)) {
+                javax.swing.JOptionPane.showMessageDialog(dialog,
+                        "New Password and Confirm Password do not match.", "Password Mismatch", javax.swing.JOptionPane.ERROR_MESSAGE);
+                confirmPassField.setText("");
+                confirmPassField.requestFocus();
+                return;
+            }
+
+            try {
+                if (!userManager.verifyOwnerPassword(ownerPass)) {
+                    javax.swing.JOptionPane.showMessageDialog(dialog,
+                            "Incorrect Owner Security Password!", "Verification Failed", javax.swing.JOptionPane.ERROR_MESSAGE);
+                    ownerPassField.setText("");
+                    ownerPassField.requestFocus();
+                    return;
+                }
+
+                boolean updated = userManager.resetPassword(userInput, newPass);
+                if (updated) {
+                    javax.swing.JOptionPane.showMessageDialog(dialog,
+                            "Account password updated successfully! You can now sign in with your new password.",
+                            "Password Reset", javax.swing.JOptionPane.INFORMATION_MESSAGE);
+                    usernameTextField.setText(userInput);
+                    usernameTextField.setForeground(java.awt.Color.BLACK);
+                    PasswordField.setEchoChar((char) 0);
+                    PasswordField.setText("Please Enter Password");
+                    PasswordField.setForeground(new java.awt.Color(150, 150, 165));
+                    dialog.dispose();
+                } else {
+                    javax.swing.JOptionPane.showMessageDialog(dialog,
+                            "No account found with this Username or Email.",
+                            "Account Not Found", javax.swing.JOptionPane.ERROR_MESSAGE);
+                }
+            } catch (SQLException ex) {
+                javax.swing.JOptionPane.showMessageDialog(dialog,
+                        "Database error:\n" + ex.getMessage(),
+                        "Error", javax.swing.JOptionPane.ERROR_MESSAGE);
+            }
+        });
+
+        btnPanel.add(updateBtn);
+        btnPanel.add(cancelBtn);
+        formPanel.add(btnPanel, gbc);
+
+        // Row 10: Change Owner Security Password (Syncs with Inventory & Purchase)
+        gbc.gridy = 10;
+        gbc.insets = new java.awt.Insets(10, 0, 0, 0);
+        javax.swing.JButton changeOwnerPassBtn = new javax.swing.JButton("Change Owner Security Password");
+        changeOwnerPassBtn.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
+        changeOwnerPassBtn.setForeground(new java.awt.Color(0, 0, 102));
+        changeOwnerPassBtn.setContentAreaFilled(false);
+        changeOwnerPassBtn.setBorderPainted(false);
+        changeOwnerPassBtn.setFocusPainted(false);
+        changeOwnerPassBtn.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        changeOwnerPassBtn.addActionListener(e -> {
+            javax.swing.JPasswordField oldP = new javax.swing.JPasswordField();
+            javax.swing.JPasswordField newP = new javax.swing.JPasswordField();
+            javax.swing.JPasswordField confP = new javax.swing.JPasswordField();
+            Object[] msg = {
+                "Current Owner Security Password:", oldP,
+                "New Owner Security Password (min 4 chars):", newP,
+                "Confirm New Owner Password:", confP
+            };
+            int res = javax.swing.JOptionPane.showConfirmDialog(
+                    dialog, msg, "Change Owner Security Password", javax.swing.JOptionPane.OK_CANCEL_OPTION);
+            if (res == javax.swing.JOptionPane.OK_OPTION) {
+                String oldStr = new String(oldP.getPassword());
+                String newStr = new String(newP.getPassword());
+                String confStr = new String(confP.getPassword());
+                if (newStr.trim().length() < 4) {
+                    javax.swing.JOptionPane.showMessageDialog(dialog,
+                            "New Owner password must be at least 4 characters.", "Weak Password", javax.swing.JOptionPane.WARNING_MESSAGE);
+                    return;
+                }
+                if (!newStr.equals(confStr)) {
+                    javax.swing.JOptionPane.showMessageDialog(dialog,
+                            "New passwords do not match.", "Mismatch", javax.swing.JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
+                try {
+                    if (userManager.verifyOwnerPassword(oldStr)) {
+                        userManager.saveOwnerSecurityPassword(newStr);
+                        javax.swing.JOptionPane.showMessageDialog(dialog,
+                                "Owner Security Password updated! This new password now applies to Login Reset, Inventory, and Purchase.",
+                                "Updated", javax.swing.JOptionPane.INFORMATION_MESSAGE);
+                    } else {
+                        javax.swing.JOptionPane.showMessageDialog(dialog,
+                                "Current Owner Security Password is incorrect!", "Verification Failed", javax.swing.JOptionPane.ERROR_MESSAGE);
+                    }
+                } catch (SQLException ex) {
+                    javax.swing.JOptionPane.showMessageDialog(dialog,
+                            "Database error:\n" + ex.getMessage(), "Error", javax.swing.JOptionPane.ERROR_MESSAGE);
+                }
+            }
+        });
+        formPanel.add(changeOwnerPassBtn, gbc);
+
+        dialog.add(formPanel, java.awt.BorderLayout.CENTER);
+        dialog.setVisible(true);
+    }
     /**
      * @param args the command line arguments
      */
     public static void main(String args[]) {
-        /* Set the Nimbus look and feel */
-        //<editor-fold defaultstate="collapsed" desc=" Look and feel setting code (optional) ">
-        /* If Nimbus (introduced in Java SE 6) is not available, stay with the default look and feel.
-         * For details see http://download.oracle.com/javase/tutorial/uiswing/lookandfeel/plaf.html 
-         */
-        try {
+       try {
             for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
                 if ("Nimbus".equals(info.getName())) {
                     javax.swing.UIManager.setLookAndFeel(info.getClassName());
                     break;
                 }
             }
-        } catch (ReflectiveOperationException | javax.swing.UnsupportedLookAndFeelException ex) {
+        } catch (Exception ex) {
             logger.log(java.util.logging.Level.SEVERE, null, ex);
         }
-        //</editor-fold>
 
-        /* Create and display the form */
-        java.awt.EventQueue.invokeLater(() -> new LoginFrame().setVisible(true));
+        // Database connection background thread mein ready karein taake UI block na ho
+        new Thread(() -> {
+            try {
+                java.sql.Connection c = com.mycompany.bookdepotbackend.DatabaseManager.getConnection();
+                if (c != null) {
+                    c.close();
+                }
+            } catch (Exception ignored) {
+            }
+        }).start();
+
+        java.awt.EventQueue.invokeLater(() -> {
+            LoginFrame frame = new LoginFrame();
+            frame.setExtendedState(javax.swing.JFrame.MAXIMIZED_BOTH);
+            frame.setVisible(true);
+        });
     }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
@@ -467,6 +774,7 @@ PasswordField.addFocusListener(new java.awt.event.FocusAdapter() {
     private javax.swing.JLabel WelcomeLabel;
     private javax.swing.JLabel badrLabel;
     private javax.swing.ButtonGroup buttonGroup1;
+    private javax.swing.JLabel forgotPasswordLabel;
     private javax.swing.JPanel headingPanel;
     private javax.swing.JLabel jLabel1;
     private javax.swing.JLabel jLabel2;

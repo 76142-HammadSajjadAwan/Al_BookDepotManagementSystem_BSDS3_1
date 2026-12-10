@@ -3,7 +3,8 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
  */
 package com.mycompany.bookdepotandstationerymanagementsystem;
-import com.mycompany.bookdepotcli.UserManager;
+import com.mycompany.bookdepotbackend.StylishHeaderHelper;
+import com.mycompany.bookdepotbackend.UserManager;
 import java.sql.SQLException;
 import java.util.HashSet;
 /**
@@ -19,6 +20,7 @@ public class SignUpFrame extends javax.swing.JFrame {
      */
     public SignUpFrame() {
         initComponents();
+         StylishHeaderHelper.applyToPanel(headingPanel);
         PasswordField.setEchoChar((char) 0);
         PasswordField.setText("Please Enter Your Password");
         confirmPasswordField.setEchoChar((char) 0);
@@ -515,9 +517,7 @@ PasswordField.addFocusListener(new java.awt.event.FocusAdapter() {
             .addGap(18, 18, 18)
             .addComponent(pictureLabel, javax.swing.GroupLayout.PREFERRED_SIZE, 584, javax.swing.GroupLayout.PREFERRED_SIZE)
             .addContainerGap(65, Short.MAX_VALUE))
-        .addGroup(mainPanelLayout.createSequentialGroup()
-            .addContainerGap()
-            .addComponent(headingPanel, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+        .addComponent(headingPanel, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
     );
     mainPanelLayout.setVerticalGroup(
         mainPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -614,24 +614,6 @@ PasswordField.addFocusListener(new java.awt.event.FocusAdapter() {
         }
     }//GEN-LAST:event_NameTextFieldFocusLost
 
-    private void EmailTextFieldActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_EmailTextFieldActionPerformed
-        // TODO add your handling code here:
-    }//GEN-LAST:event_EmailTextFieldActionPerformed
-
-    private void EmailTextFieldFocusGained(java.awt.event.FocusEvent evt) {//GEN-FIRST:event_EmailTextFieldFocusGained
-         if (EmailTextField.getText().equals("Please Enter Email Address")) {
-        EmailTextField.setText("");
-        EmailTextField.setForeground(java.awt.Color.BLACK);
-        }
-    }//GEN-LAST:event_EmailTextFieldFocusGained
-
-    private void EmailTextFieldFocusLost(java.awt.event.FocusEvent evt) {//GEN-FIRST:event_EmailTextFieldFocusLost
-        if (EmailTextField.getText().isEmpty()) {
-        EmailTextField.setText("Please Enter Email Address");
-        EmailTextField.setForeground(new java.awt.Color(150, 150, 165));
-        }
-    }//GEN-LAST:event_EmailTextFieldFocusLost
-
     private void PasswordFieldFocusGained(java.awt.event.FocusEvent evt) {//GEN-FIRST:event_PasswordFieldFocusGained
         if (PasswordField.getEchoChar() == 0) {
         PasswordField.setText("");
@@ -667,6 +649,24 @@ PasswordField.addFocusListener(new java.awt.event.FocusAdapter() {
         confirmPasswordField.setForeground(new java.awt.Color(150, 150, 165));
         }
     }//GEN-LAST:event_confirmPasswordFieldFocusLost
+
+    private void EmailTextFieldActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_EmailTextFieldActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_EmailTextFieldActionPerformed
+
+    private void EmailTextFieldFocusLost(java.awt.event.FocusEvent evt) {//GEN-FIRST:event_EmailTextFieldFocusLost
+        if (EmailTextField.getText().isEmpty()) {
+            EmailTextField.setText("Please Enter Email Address");
+            EmailTextField.setForeground(new java.awt.Color(150, 150, 165));
+        }
+    }//GEN-LAST:event_EmailTextFieldFocusLost
+
+    private void EmailTextFieldFocusGained(java.awt.event.FocusEvent evt) {//GEN-FIRST:event_EmailTextFieldFocusGained
+        if (EmailTextField.getText().equals("Please Enter Email Address")) {
+            EmailTextField.setText("");
+            EmailTextField.setForeground(java.awt.Color.BLACK);
+        }
+    }//GEN-LAST:event_EmailTextFieldFocusGained
 
     /**
      * @param args the command line arguments

@@ -3,15 +3,17 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
  */
 package com.mycompany.bookdepotandstationerymanagementsystem;
-import com.mycompany.bookdepotcli.Product;
-import com.mycompany.bookdepotcli.ProductManager;
-import com.mycompany.bookdepotcli.SaleManager;
-import com.mycompany.bookdepotcli.SaleItem;
+import com.mycompany.bookdepotbackend.CameraBarcodeScanner;
+import com.mycompany.bookdepotbackend.StylishHeaderHelper;
+import com.mycompany.bookdepotbackend.Product;
+import com.mycompany.bookdepotbackend.ProductManager;
+import com.mycompany.bookdepotbackend.SaleManager;
+import com.mycompany.bookdepotbackend.SaleItem;
 import java.math.BigDecimal;
 import java.sql.SQLException;
 import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableModel;
-import com.mycompany.bookdepotcli.ReceiptPrinter;
+import com.mycompany.bookdepotbackend.ReceiptPrinter;
 import java.awt.print.PrinterException;
 
 /**
@@ -22,11 +24,25 @@ public class SalesAndBillingFrame extends javax.swing.JFrame {
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(SalesAndBillingFrame.class.getName());
     private final ProductManager productManager = new ProductManager();
     private final SaleManager saleManager = new SaleManager();
+    private final javax.swing.JPopupMenu suggestionPopup = new javax.swing.JPopupMenu();
+    private final javax.swing.DefaultListModel<Product> suggestionListModel = new javax.swing.DefaultListModel<>();
+    private final javax.swing.JList<Product> suggestionList = new javax.swing.JList<>(suggestionListModel);
+    private boolean suppressSuggestions = false;
     /**
      * Creates new form SalesAndBillingFrame
      */
     public SalesAndBillingFrame() {
         initComponents();
+
+        // GroupLayout ko hidden fields ka slot collapse karne se rokein
+        if (customerPhoneTextField.getParent().getLayout() instanceof javax.swing.GroupLayout) {
+            ((javax.swing.GroupLayout) customerPhoneTextField.getParent().getLayout()).setHonorsVisibility(false);
+        }
+        CustomerPhoneLabel.setMinimumSize(new java.awt.Dimension(120, 20));
+        CustomerPhoneLabel.setPreferredSize(new java.awt.Dimension(220, 20));
+        customerPhoneTextField.setMinimumSize(new java.awt.Dimension(150, 38));
+        customerPhoneTextField.setPreferredSize(new java.awt.Dimension(250, 38));
+         StylishHeaderHelper.applyToPanel(headingPanel);
         refreshCart();
         this.setExtendedState(javax.swing.JFrame.MAXIMIZED_BOTH);
         getContentPane().setBackground(mainPanel.getBackground());
@@ -45,37 +61,42 @@ public class SalesAndBillingFrame extends javax.swing.JFrame {
         discountTextField.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
         public void insertUpdate(javax.swing.event.DocumentEvent e) { applyDiscount(); }
         public void removeUpdate(javax.swing.event.DocumentEvent e) { applyDiscount(); }
-        public void changedUpdate(javax.swing.event.DocumentEvent e) { applyDiscount(); }
+        public void changedUpdate(javax.swing.event.DocumentEvent e) { applyDiscount(); }   
         });
+        setupProductAutoSuggest();
+        
     }
     private void clearSaleForm() {
         saleManager.clearCart();
-        productTextField.setText("");
+        java.awt.Color placeholderColor = new java.awt.Color(150, 150, 165);
+        suppressSuggestions = true;
+        productTextField.setText("Enter Product Name");
+        productTextField.setForeground(placeholderColor);
+        suppressSuggestions = false;
         quantityTextField.setText("");
-        cashReceivedTextField.setText("");
-        customerNameTextField.setText("");
-        customerPhoneTextField.setText("");
-        discountTextField.setText("0");
+        cashReceivedTextField.setText("Enter amount");
+        cashReceivedTextField.setForeground(placeholderColor);
+        customerNameTextField.setText("Enter customer name");
+        customerNameTextField.setForeground(placeholderColor);
+        customerPhoneTextField.setText("Enter customer phone number");
+        customerPhoneTextField.setForeground(placeholderColor);
+        discountTextField.setText("Enter discount amount");
+        discountTextField.setForeground(placeholderColor);
         Table.clearSelection();
         refreshCart();
         productTextField.requestFocus();
     }
+    
     private void addProductToCart() {
-        String barcode = productTextField.getText().trim();
+        String query = productTextField.getText().trim();
         String quantityText = quantityTextField.getText().trim();
-        if (barcode.isEmpty()) {
-            JOptionPane.showMessageDialog(this,"Please enter or scan the product barcode.","Barcode Required",JOptionPane.WARNING_MESSAGE);
+        if (query.isEmpty() || query.equals("Scan barcode or type product name")) {
+            JOptionPane.showMessageDialog(this, "Please enter barcode or product name.", "Product Required", JOptionPane.WARNING_MESSAGE);
             productTextField.requestFocus();
             return;
         }
-        if (!barcode.matches("[A-Za-z0-9][A-Za-z0-9 -]{2,28}[A-Za-z0-9]")) {
-            JOptionPane.showMessageDialog(this,"Barcode must contain 4 to 30 letters, "+ "numbers, spaces or hyphens.\n"
-                    + "Barcode cannot start or end with a space.","Invalid Barcode",JOptionPane.WARNING_MESSAGE);
-            productTextField.requestFocus();
-            return;
-        }
-            if (quantityText.isEmpty()) {
-            JOptionPane.showMessageDialog(this,"Please enter product quantity.","Quantity Required",JOptionPane.WARNING_MESSAGE);
+        if (quantityText.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Please enter product quantity.", "Quantity Required", JOptionPane.WARNING_MESSAGE);
             quantityTextField.requestFocus();
             return;
         }
@@ -86,22 +107,46 @@ public class SalesAndBillingFrame extends javax.swing.JFrame {
                 quantityTextField.requestFocus();
                 return;
             }
-            Product product = productManager.findByBarcode(barcode);
+
+            // 1. Pehle Barcode se check karein
+            Product product = productManager.findByBarcode(query);
+
+            // 2. Barcode na mile to Exact Name se check karein
             if (product == null) {
-                JOptionPane.showMessageDialog(this,"No active product was found with this barcode.","Product Not Found",JOptionPane.WARNING_MESSAGE);
+                product = productManager.searchExactNameInBST(query);
+            }
+
+            // 3. Partial naam likha ho to matching list check karein
+            if (product == null) {
+                Product[] matches = productManager.findByName(query);
+                if (matches.length == 1) {
+                    product = matches[0];
+                } else if (matches.length > 1) {
+                    showProductSuggestions();
+                    JOptionPane.showMessageDialog(this, "Multiple products found. Please select one from the dropdown list.", "Select Product", JOptionPane.INFORMATION_MESSAGE);
+                    return;
+                }
+            }
+
+            if (product == null) {
+                JOptionPane.showMessageDialog(this, "No active product found matching \"" + query + "\".", "Product Not Found", JOptionPane.WARNING_MESSAGE);
                 productTextField.requestFocus();
                 return;
             }
+
             saleManager.addToCart(product, quantity);
+            suppressSuggestions = true;
             productTextField.setText("");
+            suppressSuggestions = false;
             quantityTextField.setText("");
+            suggestionPopup.setVisible(false);
             refreshCart();
             productTextField.requestFocus();
         } catch (NumberFormatException e) {
-            JOptionPane.showMessageDialog(this,"Quantity must be a whole number.\n"+ "Examples: 1, 2, 10","Invalid Quantity",JOptionPane.WARNING_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Quantity must be a whole number.\nExamples: 1, 2, 10", "Invalid Quantity", JOptionPane.WARNING_MESSAGE);
             quantityTextField.requestFocus();
         } catch (SQLException e) {
-            JOptionPane.showMessageDialog(this,e.getMessage(),"Sale Validation Error",JOptionPane.WARNING_MESSAGE);
+            JOptionPane.showMessageDialog(this, e.getMessage(), "Sale Validation Error", JOptionPane.WARNING_MESSAGE);
         }
     }
         
@@ -130,17 +175,32 @@ public class SalesAndBillingFrame extends javax.swing.JFrame {
         showCustomerFields(credit);
     }
 
-    private void showCustomerFields(boolean show) {
-        customerNameLabel.setVisible(show);
-        customerNameTextField.setVisible(show);
-        CustomerPhoneLabel.setVisible(show);
-        customerPhoneTextField.setVisible(show);
-        if (!show) {
-            customerNameTextField.setText("");
-            customerPhoneTextField.setText("");
+
+   private void showCustomerFields(boolean showPhone) {
+        customerNameLabel.setVisible(true);
+        customerNameTextField.setVisible(true);
+        CustomerPhoneLabel.setVisible(showPhone);
+        customerPhoneTextField.setVisible(showPhone);
+
+        if (showPhone) {
+            if (customerPhoneTextField.getText().trim().isEmpty()) {
+                customerPhoneTextField.setText("Enter customer phone number");
+                customerPhoneTextField.setForeground(new java.awt.Color(150, 150, 165));
+            }
+        } else {
+            customerPhoneTextField.setText("Enter customer phone number");
+            customerPhoneTextField.setForeground(new java.awt.Color(150, 150, 165));
         }
-        mainPanel.revalidate();
-        mainPanel.repaint();
+
+        java.awt.Container parent = customerPhoneTextField.getParent();
+        while (parent != null) {
+            if (parent.getLayout() instanceof java.awt.LayoutManager2) {
+                ((java.awt.LayoutManager2) parent.getLayout()).invalidateLayout(parent);
+            }
+            parent.revalidate();
+            parent.repaint();
+            parent = parent.getParent();
+        }
     }
  
     private void refreshCart() {
@@ -164,7 +224,7 @@ public class SalesAndBillingFrame extends javax.swing.JFrame {
     private void applyDiscount() {
         String text = discountTextField.getText().trim();
         BigDecimal discount = BigDecimal.ZERO;
-        if (!text.isEmpty()) {
+        if (!text.isEmpty() && !text.equals("Enter discount amount")) {
             if (!text.matches("\\d+(\\.\\d{1,2})?")) {
                 return;
             }
@@ -310,6 +370,7 @@ public class SalesAndBillingFrame extends javax.swing.JFrame {
         scanButton = new javax.swing.JButton();
         quantityTextField = new javax.swing.JTextField();
         addButton = new javax.swing.JButton();
+        CustomerReturnButton = new javax.swing.JButton();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
         setTitle("AL-BADR BOOK DEPOT");
@@ -558,7 +619,7 @@ public class SalesAndBillingFrame extends javax.swing.JFrame {
         customerNameTextField.setBackground(new java.awt.Color(255, 255, 255));
         customerNameTextField.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
         customerNameTextField.setForeground(new java.awt.Color(150, 150, 165));
-        customerNameTextField.setText("Enter customer name ");
+        customerNameTextField.setText("Enter customer name");
         customerNameTextField.setBorder(null);
         customerNameTextField.setOpaque(false);
         customerNameTextField.setBorder(javax.swing.BorderFactory.createCompoundBorder(
@@ -832,12 +893,12 @@ cashReceivedTextField.addFocusListener(new java.awt.event.FocusAdapter() {
 
     productLabel.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
     productLabel.setForeground(new java.awt.Color(0, 0, 102));
-    productLabel.setText("Product Barcode");
+    productLabel.setText("Product Name");
 
     productTextField.setBackground(new java.awt.Color(255, 255, 255));
     productTextField.setFont(new java.awt.Font("Segoe UI", 0, 16)); // NOI18N
     productTextField.setForeground(new java.awt.Color(150, 150, 165));
-    productTextField.setText("Scan or type barcode");
+    productTextField.setText("Enter Product Name");
     productTextField.setBorder(null);
     productTextField.setOpaque(false);
     productTextField.setBorder(javax.swing.BorderFactory.createCompoundBorder(
@@ -961,7 +1022,7 @@ addButton.setUI(new javax.swing.plaf.basic.BasicButtonUI() {
             .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                 .addGroup(jPanel1Layout.createSequentialGroup()
                     .addComponent(quantityLabel, javax.swing.GroupLayout.PREFERRED_SIZE, 124, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addGap(0, 40, Short.MAX_VALUE))
+                    .addGap(0, 0, Short.MAX_VALUE))
                 .addComponent(quantityTextField))
             .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
             .addComponent(addButton, javax.swing.GroupLayout.PREFERRED_SIZE, 135, javax.swing.GroupLayout.PREFERRED_SIZE)
@@ -986,11 +1047,41 @@ addButton.setUI(new javax.swing.plaf.basic.BasicButtonUI() {
             .addContainerGap(30, Short.MAX_VALUE))
     );
 
+    CustomerReturnButton.setBackground(new java.awt.Color(255, 255, 255));
+    CustomerReturnButton.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
+    CustomerReturnButton.setForeground(new java.awt.Color(0, 0, 0));
+    CustomerReturnButton.setText("Customer Return");
+    CustomerReturnButton.setBorder(null);
+    CustomerReturnButton.setUI(new javax.swing.plaf.basic.BasicButtonUI() {
+        @Override
+        public void paint(java.awt.Graphics g, javax.swing.JComponent c) {
+            javax.swing.AbstractButton b = (javax.swing.AbstractButton) c;
+            java.awt.Graphics2D g2 = (java.awt.Graphics2D) g.create();
+            g2.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setColor(b.getModel().isRollover() ? new java.awt.Color(235, 238, 250) : java.awt.Color.WHITE);
+            g2.fillRoundRect(0, 0, c.getWidth(), c.getHeight(), 16, 16);
+            g2.setColor(new java.awt.Color(0, 0, 102));
+            g2.setStroke(new java.awt.BasicStroke(1.8f));
+            g2.drawRoundRect(1, 1, c.getWidth() - 3, c.getHeight() - 3, 16, 16);
+            g2.dispose();
+            super.paint(g, c);
+        }
+    });
+    CustomerReturnButton.setOpaque(false);
+    CustomerReturnButton.setBorderPainted(false);
+    CustomerReturnButton.setContentAreaFilled(false);
+    CustomerReturnButton.setFocusPainted(false);
+    CustomerReturnButton.setRolloverEnabled(true);
+    CustomerReturnButton.setForeground(new java.awt.Color(0, 0, 102));
+    CustomerReturnButton.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 15));
+    CustomerReturnButton.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+    CustomerReturnButton.addActionListener(this::CustomerReturnButtonActionPerformed);
+
     javax.swing.GroupLayout mainPanelLayout = new javax.swing.GroupLayout(mainPanel);
     mainPanel.setLayout(mainPanelLayout);
     mainPanelLayout.setHorizontalGroup(
         mainPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-        .addComponent(headingPanel, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.DEFAULT_SIZE, 1032, Short.MAX_VALUE)
+        .addComponent(headingPanel, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.DEFAULT_SIZE, 1216, Short.MAX_VALUE)
         .addGroup(mainPanelLayout.createSequentialGroup()
             .addGroup(mainPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                 .addGroup(mainPanelLayout.createSequentialGroup()
@@ -998,12 +1089,14 @@ addButton.setUI(new javax.swing.plaf.basic.BasicButtonUI() {
                     .addGroup(mainPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                         .addGroup(mainPanelLayout.createSequentialGroup()
                             .addGap(0, 0, Short.MAX_VALUE)
-                            .addComponent(removeButton, javax.swing.GroupLayout.PREFERRED_SIZE, 136, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addGap(18, 18, 18)
-                            .addComponent(clearCartButton, javax.swing.GroupLayout.PREFERRED_SIZE, 127, javax.swing.GroupLayout.PREFERRED_SIZE))
+                            .addComponent(CustomerReturnButton, javax.swing.GroupLayout.PREFERRED_SIZE, 184, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                            .addComponent(removeButton, javax.swing.GroupLayout.PREFERRED_SIZE, 184, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                            .addComponent(clearCartButton, javax.swing.GroupLayout.PREFERRED_SIZE, 184, javax.swing.GroupLayout.PREFERRED_SIZE))
                         .addComponent(jScrollPane1)))
                 .addComponent(jPanel1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-            .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+            .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
             .addComponent(BillingSummaryPanel, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
             .addContainerGap())
     );
@@ -1020,7 +1113,8 @@ addButton.setUI(new javax.swing.plaf.basic.BasicButtonUI() {
                     .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                     .addGroup(mainPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                         .addComponent(removeButton, javax.swing.GroupLayout.PREFERRED_SIZE, 40, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addComponent(clearCartButton, javax.swing.GroupLayout.PREFERRED_SIZE, 40, javax.swing.GroupLayout.PREFERRED_SIZE))
+                        .addComponent(clearCartButton, javax.swing.GroupLayout.PREFERRED_SIZE, 40, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addComponent(CustomerReturnButton, javax.swing.GroupLayout.PREFERRED_SIZE, 40, javax.swing.GroupLayout.PREFERRED_SIZE))
                     .addGap(22, 22, 22))
                 .addGroup(mainPanelLayout.createSequentialGroup()
                     .addComponent(BillingSummaryPanel, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
@@ -1074,18 +1168,18 @@ addButton.setUI(new javax.swing.plaf.basic.BasicButtonUI() {
     }//GEN-LAST:event_clearCartButtonActionPerformed
 
     private void printButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_printButtonActionPerformed
-        if (saleManager.isCartEmpty()) {
-            JOptionPane.showMessageDialog(this,"Add at least one product to the cart first.","Cart Is Empty",JOptionPane.WARNING_MESSAGE);
+    if (saleManager.isCartEmpty()) {
+            JOptionPane.showMessageDialog(this, "Add at least one product to the cart first.", "Cart Is Empty", JOptionPane.WARNING_MESSAGE);
             return;
         }
         String cashText = cashReceivedTextField.getText().trim();
-        if (cashText.isEmpty() || cashText.equals("Enter Amount")) {
-            JOptionPane.showMessageDialog(this,"Enter the cash received.\nType 0 if the customer pays nothing now.","Cash Required",JOptionPane.WARNING_MESSAGE);
+        if (cashText.isEmpty() || cashText.equals("Enter Amount") || cashText.equals("Enter amount")) {
+            JOptionPane.showMessageDialog(this, "Enter the cash received.\nType 0 if the customer pays nothing now.", "Cash Required", JOptionPane.WARNING_MESSAGE);
             cashReceivedTextField.requestFocus();
             return;
         }
         if (!cashText.matches("\\d+(\\.\\d{1,2})?")) {
-            JOptionPane.showMessageDialog(this,"Cash amount must be numeric.\n"+ "Example: 500 or 500.50","Invalid Cash Amount",JOptionPane.WARNING_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Cash amount must be numeric.\nExample: 500 or 500.50", "Invalid Cash Amount", JOptionPane.WARNING_MESSAGE);
             cashReceivedTextField.requestFocus();
             return;
         }
@@ -1094,67 +1188,91 @@ addButton.setUI(new javax.swing.plaf.basic.BasicButtonUI() {
             BigDecimal discountGiven = saleManager.getDiscount();
             BigDecimal cashReceived = new BigDecimal(cashText);
             boolean creditSale = cashReceived.compareTo(total) < 0;
-            String customerName = "";
+
+            // 1. Customer Name har haal mein mandatory
+            String customerName = customerNameTextField.getText().trim();
+            if (customerName.equals("Enter customer name")) {
+                customerName = "";
+            }
+            if (!customerName.matches("[A-Za-z][A-Za-z .-]{1,49}")) {
+                JOptionPane.showMessageDialog(this, "Enter the customer name (letters and spaces only).", "Customer Name Required", JOptionPane.WARNING_MESSAGE);
+                customerNameTextField.requestFocus();
+                return;
+            }
+
+            // 2. Phone Number sirf tab mandatory jab paise kam hon (creditSale)
             String customerPhone = "";
             if (creditSale) {
-                customerName = customerNameTextField.getText().trim();
                 customerPhone = customerPhoneTextField.getText().trim();
-                if (customerName.equals("Enter customer name")) {
-                    customerName = "";
-                }
                 if (customerPhone.equals("Enter customer phone number")) {
                     customerPhone = "";
                 }
-                if (!customerName.matches("[A-Za-z][A-Za-z .]{1,49}")) {
-                    JOptionPane.showMessageDialog(this,"Enter the customer name (letters and spaces only).","Customer Name Required",JOptionPane.WARNING_MESSAGE);
-                    customerNameTextField.requestFocus();
-                    return;
-                }
                 if (!customerPhone.matches("\\+?[0-9]{10,13}")) {
-                    JOptionPane.showMessageDialog(this,"Enter a valid phone number (10 to 13 digits).\nExample: 03001234567","Phone Number Required",JOptionPane.WARNING_MESSAGE);
+                    JOptionPane.showMessageDialog(this, "Enter a valid phone number (10 to 13 digits).\nExample: 03001234567", "Phone Number Required", JOptionPane.WARNING_MESSAGE);
                     customerPhoneTextField.requestFocus();
                     return;
                 }
             }
+
             String discountLine = discountGiven.signum() > 0 ? "Discount: Rs. " + discountGiven + "\n" : "";
             String question;
             if (creditSale) {
                 question = "Cash received is less than the grand total.\n\n"
+                        + "Customer: " + customerName + " (" + customerPhone + ")\n"
                         + discountLine
                         + "Grand Total: Rs. " + total + "\n"
                         + "Cash Received: Rs. " + cashReceived + "\n"
                         + "Balance Due: Rs. " + total.subtract(cashReceived) + "\n\n"
-                        + "Customer: " + customerName + " (" + customerPhone + ")\n\n"
                         + "Save this as a credit sale?";
             } else {
                 question = "Complete this sale?\n\n"
+                        + "Customer: " + customerName + "\n"
                         + discountLine
                         + "Grand Total: Rs. " + total + "\n"
                         + "Cash Received: Rs. " + cashReceived;
             }
-            int choice = JOptionPane.showConfirmDialog(this,question,"Confirm Sale",JOptionPane.YES_NO_OPTION,JOptionPane.QUESTION_MESSAGE);
+
+            int choice = JOptionPane.showConfirmDialog(this, question, "Confirm Sale", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
             if (choice != JOptionPane.YES_OPTION) {
                 return;
             }
+
             SaleItem[] soldItems = saleManager.getCart();
             int saleId = saleManager.completeSale(customerName, customerPhone, cashReceived);
-            String receipt = ReceiptPrinter.createSaleReceipt(saleId, soldItems, discountGiven, total);
-            String paymentLines;
-            if (creditSale) {
-                paymentLines = "\nCustomer: " + customerName
-                        + "\nPhone: " + customerPhone
-                        + "\nPaid: Rs. " + cashReceived
-                        + "\nBalance Due: Rs. " + total.subtract(cashReceived);
-            } else {
-                paymentLines = "\nCash Received: Rs. " + cashReceived
-                        + "\nChange Due: Rs. " + cashReceived.subtract(total);
+
+            String receipt = ReceiptPrinter.createSaleReceipt(
+                    saleId, customerName, customerPhone, soldItems, discountGiven, total, cashReceived);
+
+            // 3. Receipt dikhayein aur user se PDF / Print ki choice lein
+            String[] options = {"Both (PDF + Print)", "Save PDF Only", "Print Only", "Close"};
+            int action = JOptionPane.showOptionDialog(
+                    this,
+                    receipt,
+                    "Sale Completed - Invoice #" + saleId,
+                    JOptionPane.DEFAULT_OPTION,
+                    JOptionPane.INFORMATION_MESSAGE,
+                    null,
+                    options,
+                    options[0]);
+
+            if (action == 0 || action == 1) {
+                try {
+                    java.io.File pdfFile = ReceiptPrinter.saveSaleReceiptPdf(saleId, receipt);
+                    ReceiptPrinter.openPdf(pdfFile);
+                } catch (java.io.IOException ioEx) {
+                    JOptionPane.showMessageDialog(this, "PDF could not be saved:\n" + ioEx.getMessage(), "PDF Warning", JOptionPane.WARNING_MESSAGE);
+                }
             }
-            JOptionPane.showMessageDialog(this,receipt + paymentLines,"Sale Completed - Invoice #" + saleId,JOptionPane.INFORMATION_MESSAGE);
-            try {
-                ReceiptPrinter.printOnPrinter(receipt + paymentLines);
-            } catch (PrinterException e) {
-                JOptionPane.showMessageDialog(this,"Sale has been saved, but receipt printing failed:\n"+ e.getMessage(),"Print Warning",JOptionPane.WARNING_MESSAGE);
+
+            if (action == 0 || action == 2) {
+                try {
+                    ReceiptPrinter.printOnPrinter(receipt);
+                } catch (PrinterException e) {
+                    JOptionPane.showMessageDialog(this, "Receipt printing failed:\n" + e.getMessage(), "Print Warning", JOptionPane.WARNING_MESSAGE);
+                }
             }
+
+            // 4. Form reset karein
             productTextField.setText("");
             quantityTextField.setText("");
             cashReceivedTextField.setText("");
@@ -1164,8 +1282,10 @@ addButton.setUI(new javax.swing.plaf.basic.BasicButtonUI() {
             refreshCart();
             productTextField.requestFocus();
         } catch (SQLException e) {
-            JOptionPane.showMessageDialog(this,e.getMessage(),"Sale Could Not Be Completed",JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, e.getMessage(), "Sale Could Not Be Completed", JOptionPane.ERROR_MESSAGE);
         }
+        // 4. Form reset karein
+            clearSaleForm();
     }//GEN-LAST:event_printButtonActionPerformed
 
     private void clearSaleButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_clearSaleButtonActionPerformed
@@ -1179,50 +1299,191 @@ addButton.setUI(new javax.swing.plaf.basic.BasicButtonUI() {
     }//GEN-LAST:event_clearSaleButtonActionPerformed
 
     private void productTextFieldActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_productTextFieldActionPerformed
-        addProductToCart();
+        if (suggestionPopup.isVisible() && suggestionList.getSelectedIndex() >= 0) {
+            selectSuggestedProduct(suggestionList.getSelectedValue());
+            return;
+        }
+        if (quantityTextField.getText().trim().isEmpty()) {
+            quantityTextField.requestFocus();
+        } else {
+            addProductToCart();
+        }
     }//GEN-LAST:event_productTextFieldActionPerformed
 
     private void scanButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_scanButtonActionPerformed
-        CameraBarcodeScanner scanner =new CameraBarcodeScanner(this, barcode -> {
+        CameraBarcodeScanner scanner = new CameraBarcodeScanner(this, barcode -> {
             String scannedBarcode = barcode.trim();
+            suppressSuggestions = true;
             productTextField.setText(scannedBarcode);
-                // Agar quantity blank hai to 1 automatic set ho jayegi
-                if (quantityTextField.getText().trim().isEmpty()) {quantityTextField.setText("1");}
-                // Product ko automatic cart mein add karega
-                addProductToCart();
-            });
-            scanner.setVisible(true);
+            productTextField.setForeground(java.awt.Color.BLACK);
+            suppressSuggestions = false;
+            suggestionPopup.setVisible(false);
+            quantityTextField.setText("");
+            quantityTextField.requestFocus();
+        });
+        scanner.setVisible(true);
     }//GEN-LAST:event_scanButtonActionPerformed
 
     private void quantityTextFieldActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_quantityTextFieldActionPerformed
-        // TODO add your handling code here:
+      addProductToCart();
     }//GEN-LAST:event_quantityTextFieldActionPerformed
 
     private void productTextFieldFocusGained(java.awt.event.FocusEvent evt) {//GEN-FIRST:event_productTextFieldFocusGained
-                if (productTextField.getText().equals("Scan or type barcode")) {
+        if (productTextField.getText().equals("Enter Product Name")) {
+            suppressSuggestions = true;
             productTextField.setText("");
+            suppressSuggestions = false;
             productTextField.setForeground(java.awt.Color.BLACK);
         }
     }//GEN-LAST:event_productTextFieldFocusGained
 
     private void productTextFieldFocusLost(java.awt.event.FocusEvent evt) {//GEN-FIRST:event_productTextFieldFocusLost
-                    if (productTextField.getText().isEmpty()) {
-        productTextField.setText("Scan or type barcode");
-        productTextField.setForeground(new java.awt.Color(150, 150, 165));
+        if (productTextField.getText().isEmpty()) {
+            suppressSuggestions = true;
+            productTextField.setText("Enter Product Name");
+            suppressSuggestions = false;
+            productTextField.setForeground(new java.awt.Color(150, 150, 165));
         } 
     }//GEN-LAST:event_productTextFieldFocusLost
 
     private void customerNameTextFieldFocusGained(java.awt.event.FocusEvent evt) {//GEN-FIRST:event_customerNameTextFieldFocusGained
-                if (customerNameTextField.getText().equals("Enter customer name")) {
-            customerNameTextField.setText("");
-            customerNameTextField.setForeground(java.awt.Color.BLACK);
+               if (customerNameTextField.getText().equals("Enter customer name")) {
+           customerNameTextField.setText("");
+           customerNameTextField.setForeground(java.awt.Color.BLACK);
         }
     }//GEN-LAST:event_customerNameTextFieldFocusGained
 
+    private void setupProductAutoSuggest() {
+        suggestionPopup.setFocusable(false);
+        suggestionPopup.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 102), 1));
+
+        suggestionList.setFocusable(false);
+        suggestionList.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
+        suggestionList.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 14));
+        suggestionList.setFixedCellHeight(32);
+        suggestionList.setBackground(java.awt.Color.WHITE);
+        suggestionList.setSelectionBackground(new java.awt.Color(0, 0, 102));
+        suggestionList.setSelectionForeground(java.awt.Color.WHITE);
+
+        suggestionList.setCellRenderer(new javax.swing.DefaultListCellRenderer() {
+            @Override
+            public java.awt.Component getListCellRendererComponent(
+                    javax.swing.JList<?> list, Object value, int index, boolean isSelected, boolean cellHasFocus) {
+                super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
+                if (value instanceof Product) {
+                    Product p = (Product) value;
+                    setText("  " + p.getName() + "   |   Rs. " + p.getUnitPrice() + "   (Stock: " + p.getQuantity() + ")");
+                }
+                return this;
+            }
+        });
+
+        suggestionList.addMouseMotionListener(new java.awt.event.MouseMotionAdapter() {
+            @Override
+            public void mouseMoved(java.awt.event.MouseEvent e) {
+                int index = suggestionList.locationToIndex(e.getPoint());
+                if (index >= 0) {
+                    suggestionList.setSelectedIndex(index);
+                }
+            }
+        });
+
+        suggestionList.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
+            public void mouseClicked(java.awt.event.MouseEvent e) {
+                int index = suggestionList.locationToIndex(e.getPoint());
+                if (index >= 0) {
+                    selectSuggestedProduct(suggestionListModel.getElementAt(index));
+                }
+            }
+        });
+
+        javax.swing.JScrollPane scrollPane = new javax.swing.JScrollPane(suggestionList);
+        scrollPane.setBorder(null);
+        scrollPane.setFocusable(false);
+        suggestionPopup.add(scrollPane);
+
+        productTextField.addKeyListener(new java.awt.event.KeyAdapter() {
+            @Override
+            public void keyPressed(java.awt.event.KeyEvent e) {
+                if (!suggestionPopup.isVisible() || suggestionListModel.isEmpty()) {
+                    return;
+                }
+                int idx = suggestionList.getSelectedIndex();
+                if (e.getKeyCode() == java.awt.event.KeyEvent.VK_DOWN) {
+                    int next = Math.min(idx + 1, suggestionListModel.getSize() - 1);
+                    suggestionList.setSelectedIndex(next);
+                    suggestionList.ensureIndexIsVisible(next);
+                    e.consume();
+                } else if (e.getKeyCode() == java.awt.event.KeyEvent.VK_UP) {
+                    int prev = Math.max(idx - 1, 0);
+                    suggestionList.setSelectedIndex(prev);
+                    suggestionList.ensureIndexIsVisible(prev);
+                    e.consume();
+                } else if (e.getKeyCode() == java.awt.event.KeyEvent.VK_ESCAPE) {
+                    suggestionPopup.setVisible(false);
+                    e.consume();
+                }
+            }
+        });
+
+        productTextField.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+            @Override
+            public void insertUpdate(javax.swing.event.DocumentEvent e) { showProductSuggestions(); }
+            @Override
+            public void removeUpdate(javax.swing.event.DocumentEvent e) { showProductSuggestions(); }
+            @Override
+            public void changedUpdate(javax.swing.event.DocumentEvent e) { showProductSuggestions(); }
+        });
+    }
+
+    private void selectSuggestedProduct(Product p) {
+        if (p == null) {
+            return;
+        }
+        suppressSuggestions = true;
+        productTextField.setText(p.getName());
+        productTextField.setForeground(java.awt.Color.BLACK);
+        suppressSuggestions = false;
+        suggestionPopup.setVisible(false);
+        quantityTextField.setText("");
+        quantityTextField.requestFocus();
+    }
+
+    private void showProductSuggestions() {
+        if (suppressSuggestions) {
+            return;
+        }
+        String text = productTextField.getText().trim();
+        if (text.isEmpty() || text.equals("Scan barcode or type product name")) {
+            suggestionPopup.setVisible(false);
+            return;
+        }
+        try {
+            Product[] matches = productManager.findByName(text);
+            if (matches.length == 0) {
+                matches = productManager.searchProducts(text);
+            }
+            suggestionListModel.clear();
+            if (matches.length == 0) {
+                suggestionPopup.setVisible(false);
+                return;
+            }
+            int limit = Math.min(matches.length, 8);
+            for (int i = 0; i < limit; i++) {
+                suggestionListModel.addElement(matches[i]);
+            }
+            suggestionList.setSelectedIndex(0);
+            suggestionPopup.setPopupSize(productTextField.getWidth(), limit * 32 + 6);
+            suggestionPopup.show(productTextField, 0, productTextField.getHeight());
+        } catch (SQLException ex) {
+            suggestionPopup.setVisible(false);
+        }
+    }
     private void customerNameTextFieldFocusLost(java.awt.event.FocusEvent evt) {//GEN-FIRST:event_customerNameTextFieldFocusLost
-            if (customerNameTextField.getText().isEmpty()) {
-        customerNameTextField.setText("Enter customer name");
-        customerNameTextField.setForeground(new java.awt.Color(150, 150, 165));
+                if (customerNameTextField.getText().isEmpty()) {
+       customerNameTextField.setText("Enter customer name");
+       customerNameTextField.setForeground(new java.awt.Color(150, 150, 165));
         } 
     }//GEN-LAST:event_customerNameTextFieldFocusLost
 
@@ -1253,7 +1514,7 @@ addButton.setUI(new javax.swing.plaf.basic.BasicButtonUI() {
     }//GEN-LAST:event_customerPhoneTextFieldMouseClicked
 
     private void customerPhoneTextFieldActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_customerPhoneTextFieldActionPerformed
-        // TODO add your handling code here:
+   
     }//GEN-LAST:event_customerPhoneTextFieldActionPerformed
 
     private void discountTextFieldFocusGained(java.awt.event.FocusEvent evt) {//GEN-FIRST:event_discountTextFieldFocusGained
@@ -1313,6 +1574,11 @@ addButton.setUI(new javax.swing.plaf.basic.BasicButtonUI() {
         new DashboardFrame().setVisible(true);
         this.dispose();
     }//GEN-LAST:event_backButtonActionPerformed
+
+    private void CustomerReturnButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_CustomerReturnButtonActionPerformed
+        CustomerReturnDialog dialog = new CustomerReturnDialog(this, true);
+        dialog.setVisible(true);
+    }//GEN-LAST:event_CustomerReturnButtonActionPerformed
     /**
      * @param args the command line arguments
      */
@@ -1341,6 +1607,7 @@ addButton.setUI(new javax.swing.plaf.basic.BasicButtonUI() {
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JPanel BillingSummaryPanel;
     private javax.swing.JLabel CustomerPhoneLabel;
+    private javax.swing.JButton CustomerReturnButton;
     private javax.swing.JTable Table;
     private javax.swing.JButton addButton;
     private javax.swing.JButton backButton;
